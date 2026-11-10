@@ -18,6 +18,7 @@ Two tools, shared `style.css`. The page titles are the nav: "allocrate" and "IDE
 - `idengine.html` / `idengine.js` — OCR a tracklist photo into search links
 - `style.css` — warm white background (#FAF9F5), coloured gradient bin buttons with Duolingo-style press effect, responsive two-column grid (stacks below 800px)
 - `shared.js` — code every page loads: help popup tap-toggle and the feedback mailto (`FEEDBACK_EMAIL` lives at the top)
+- `session.js` — saves/restores the sorting session in localStorage; loaded after `app.js` and shares its globals. `app.js` calls `saveSoon()` after every change
 - `sample.xml` — a tiny rekordbox export for testing imports
 
 No backend, no npm. The only external scripts are CDN libraries (jsmediatags, Tesseract.js). Keep it that way unless there's a strong reason not to.
@@ -28,6 +29,7 @@ No backend, no npm. The only external scripts are CDN libraries (jsmediatags, Te
 - Share previews — `description`, `og:*` and `twitter:card` meta tags on both pages; `og:image` is the logo as an absolute https URL
 - Rekordbox XML import (parses TRACK nodes from COLLECTION, preserves original XML for export)
 - File/folder import — reads ID3 tags locally via jsmediatags (CDN), no audio is uploaded; falls back to "Artist - Title" filename parsing when tags are missing; skips non-audio and dotfiles
+- Saved session — tracks, queue position, skipped tracks, custom bins, active presets and multi-crate mode are saved to localStorage (`allocrate.session`, debounced 300ms, flushed on `pagehide`). The imported XML is saved separately once per import (`allocrate.originalXML`); if it's too big for storage it's skipped and export falls back to a fresh document with `encodeLocation`'d paths. Every storage call is in try/catch. On load, a saved session swaps the landing's import buttons for a "welcome back." card (sorted count, crate count, time since save, progress bar) with "continue where you left off" and "start fresh" (hides the card only; the save is replaced by the next import). Under the sorter: "saved in this browser · clear" with an inline confirm; clearing wipes storage and reloads. Shows a red warning if a save fails
 - Track sorting — one tap assigns a bin and moves to next track
 - Keyboard shortcuts — bins get keys in order 1–9, 0, a–z (`SHORTCUT_KEYS`). Keys are not shown on the buttons (owner's choice); they're listed in the help popup. Space = skip, Backspace = undo (also on the finished screen), Enter = confirm in multi-crate mode. Ignored while typing in a field or holding Cmd/Ctrl/Alt. A key press flashes the button's pressed-down look. Enter in the new bin box adds the bin
 - Multi-crate mode toggle — bins toggle on/off, next button confirms, `track.bin` becomes an array
@@ -64,6 +66,7 @@ No backend, no npm. The only external scripts are CDN libraries (jsmediatags, Te
 - `currentQueue` — either `tracks` or `skippedTracks` depending on which pass we're on
 - `currentIndex` — pointer into `currentQueue`
 - `isFinished` — boolean, true when all tracks in the current queue have been processed
+- Saved session (`allocrate.session`) — `{ version, savedAt, tracks, queue, skipped, currentIndex, customBins, customBinCount, activePresets, multiMode, importedFromFiles }`. `queue` and `skipped` are positions in `tracks`, since JSON can't store shared object references
 
 ## Next steps
 Full plan: "Allocrate Plan" doc. Direction: grow Allocrate into one library for every track a DJ cares about, owned or wanted, with sorting and IDEngine as tools on top. Quick and easy is the selling point. Stay vanilla JS; Supabase arrives in phase 4.
@@ -80,7 +83,7 @@ Full plan: "Allocrate Plan" doc. Direction: grow Allocrate into one library for 
 - [ ] Merge the import buttons into one that detects input: `.xml` → rekordbox, audio files → tags, image → OCR tracklist, text → tracklist. Owned for files/XML, wanted for tracklists.
 - [ ] Dedupe on `matchKey` (lowercase, strip punctuation, drop "Original Mix", move "feat." out of title). A repeat adds a sighting, not a new track.
 - [ ] Inbox = tracks in no crate. The sorter works through the inbox.
-- [ ] Save library to localStorage so it survives tab close.
+- [x] Save library to localStorage so it survives tab close. (Session save done in stage 2; the shape will change with the phase 1 data model, bump `SESSION_VERSION`.)
 
 ### Phase 2: library tab
 - [ ] New tab beside allocrate and IDEngine. Views: all, by crate, recently added, owned / wanted, by source, inbox.
@@ -122,4 +125,6 @@ Full plan: "Allocrate Plan" doc. Direction: grow Allocrate into one library for 
 ## Known limitations
 - File-import XML exports have no absolute `Location` — browsers never expose absolute paths, so rekordbox may not relink those tracks. Workarounds: use "export crates" (the script builds real folders), or rekordbox's own Relocate. XML imports are unaffected, since their absolute paths come from the source file.
 - `create-folders.sh` is POSIX sh, so macOS/Linux only. No Windows .bat equivalent yet.
+- Browser storage is about 5 MB per site. A big rekordbox XML won't fit, so export then builds a fresh document instead of amending the original. A very large library (tens of thousands of tracks) may not fit at all; the save line turns red when that happens. IndexedDB would lift the limit if it becomes a problem.
+- Two tabs open at once: whichever saved last wins.
 - The feedback link points at a placeholder address (`FEEDBACK_EMAIL` in `shared.js`) until a real one is set.

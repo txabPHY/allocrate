@@ -920,3 +920,124 @@ body.ide-page.has-image .ide-hero {
         padding-top: 1.5rem;
     }
 }
+
+
+/* ── Saved session: "welcome back" card on the landing ── */
+
+/* Without a saved session the card is hidden. With one (#landing.has-session),
+   the card replaces the import buttons and the import → sort → export row. */
+.resume-card { display: none; }
+#landing.has-session .resume-card { display: flex; }
+#landing.has-session .landing-import-row,
+#landing.has-session .landing-steps { display: none; }
+
+.resume-card {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.9rem;
+    width: min(380px, 100%);
+    animation: resumeIn 0.35s ease;
+}
+
+@keyframes resumeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.resume-title {
+    font-size: 1.5rem;
+    font-weight: 500;
+    color: #2B2A26;
+    letter-spacing: 0.01em;
+}
+
+.resume-summary {
+    font-size: 0.85rem;
+    color: #8C887E;
+}
+
+.resume-progress {
+    width: 100%;
+    height: 6px;
+    background: #EFEDE5;
+    border-radius: 99px;
+    overflow: hidden;
+    margin-bottom: 0.6rem;
+}
+
+.resume-progress-fill {
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, #FF5E8A, #FFB347);
+    border-radius: 99px;
+}
+
+/* The main action, so it's dark rather than white */
+.landing-import-btn.resume-continue {
+    width: 100%;
+    background: #2B2A26;
+    color: #fff;
+    border-color: #2B2A26;
+    box-shadow: 0 5px 0 #000;
+}
+
+.landing-import-btn.resume-continue:hover { background: #3a3833; }
+.landing-import-btn.resume-continue:active { box-shadow: 0 0 0 #000; }
+
+.resume-fresh {
+    background: none;
+    border: none;
+    padding: 4px 8px;
+    font: inherit;
+    font-size: 0.85rem;
+    color: #B5B1A6;
+    cursor: pointer;
+}
+
+.resume-fresh:hover { color: #2B2A26; }
+
+/* ── Saved session: status line under the sorter ── */
+
+.save-status {
+    font-size: 0.75rem;
+    color: #B5B1A6;
+    margin-top: 0.5rem;
+}
+
+.save-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #3CC47C;
+    margin-right: 4px;
+    vertical-align: 1px;
+}
+
+.save-status.failed .save-dot { background: #E5484D; }
+.save-status.failed { color: #C2410C; }
+
+/* The confirm question replaces the normal line while it's showing */
+.save-status-confirm { display: none; }
+.save-status.confirming .save-status-normal { display: none; }
+.save-status.confirming .save-status-confirm { display: inline; color: #2B2A26; }
+
+/* Looks like plain text, behaves like a button */
+.text-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: #E9E6DD;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.text-btn:hover { color: #2B2A26; text-decoration-color: currentColor; }
+.text-btn.danger { color: #E5484D; }
+
+@media (prefers-reduced-motion: reduce) {
+    .resume-card { animation: none; }
+}

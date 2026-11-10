@@ -347,6 +347,9 @@ function loadTracks(newTracks) {
     skippedTracks = [];
     showCrateView();
     showTrack();
+    // A new import replaces any saved session (saveSoon etc. live in session.js)
+    saveOriginalXML();
+    saveSoon();
 }
 
 function showTrack() {
@@ -380,6 +383,7 @@ function selectBin(bin_name) {
     if (!multiMode) {
         const track = currentQueue[currentIndex];
         track.bin = bin_name;
+        saveSoon();
         showCrateView();
         currentIndex++;
         if (currentIndex >= currentQueue.length) {
@@ -409,6 +413,7 @@ function confirmMultiSelection() {
     const track = currentQueue[currentIndex];
     track.bin = [...selectedBins];
     selectedBins = [];
+    saveSoon();
     showCrateView();
     document.getElementById('next-btn').hidden = true;
     currentIndex++;
@@ -425,6 +430,7 @@ function confirmMultiSelection() {
 
 function skipTrack() {
     skippedTracks.push(currentQueue[currentIndex]);
+    saveSoon();
     currentIndex = currentIndex + 1;
     if (currentIndex >= currentQueue.length) {
         if (skippedTracks.length > 0) {
@@ -441,6 +447,7 @@ function goToSkipped() {
     currentQueue = skippedTracks;
     skippedTracks = [];
     currentIndex = 0;
+    saveSoon();
     showTrack();
 }
 
@@ -457,6 +464,7 @@ function goBack() {
     }
     const track = currentQueue[currentIndex];
     track.bin = null;
+    saveSoon();
     showCrateView();
     showTrack();
 }
@@ -616,7 +624,13 @@ function buildFreshDoc(crateEntries) {
         if (track.bpm)  node.setAttribute("AverageBpm", track.bpm);
         if (track.key)  node.setAttribute("Tonality", track.key);
         if (track.year) node.setAttribute("Year", track.year);
-        if (track.location) node.setAttribute("Location", track.location);
+        if (track.location) {
+            // XML imports hold absolute paths, which rekordbox wants as file:// URLs.
+            // (Only happens if the original XML was too big to save, see session.js.)
+            // File imports only have relative paths, which are written as they are.
+            const location = importedFromFiles ? track.location : encodeLocation(track.location);
+            node.setAttribute("Location", location);
+        }
         collection.appendChild(node);
     }
 
@@ -663,6 +677,13 @@ function decodeLocation(raw) {
     try { p = decodeURIComponent(p); } catch (err) { /* malformed escape — keep raw */ }
     if (/^\/[A-Za-z]:/.test(p)) p = p.slice(1);   // "/C:/Users/..." -> "C:/Users/..."
     return p;
+}
+
+// The reverse of decodeLocation: "/Users/me/My Music/x.mp3" -> "file://localhost/Users/me/My%20Music/x.mp3"
+function encodeLocation(path) {
+    let p = path.replace(/\\/g, '/');
+    if (/^[A-Za-z]:/.test(p)) p = '/' + p;   // "C:/Users/..." -> "/C:/Users/..."
+    return 'file://localhost' + encodeURI(p).replace(/#/g, '%23').replace(/\?/g, '%3F');
 }
 
 // webkitRelativePath begins with the picked folder's own name; drop it so paths are
@@ -891,6 +912,7 @@ function exportCrates() {
 function toggleMode() {
     multiMode = !multiMode;
     selectedBins = [];
+    saveSoon();
     document.getElementById('mode-toggle').classList.toggle('active', multiMode);
     document.getElementById('next-btn').hidden = true;
     renderBins();
@@ -943,6 +965,7 @@ function togglePreset(key) {
     } else {
         activePresets.add(key);
     }
+    saveSoon();
     renderPresetPills();
     renderBins();
 }
@@ -1046,6 +1069,7 @@ function addBin() {
         shadow: colour.shadow
     });
 
+    saveSoon();
     renderBins();
     input.value = "";
 }

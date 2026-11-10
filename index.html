@@ -16,7 +16,7 @@
     <meta property="og:image" content="https://allocrate.app/allocratelogo1.png">
     <meta property="og:image:alt" content="Allocrate logo">
     <meta name="twitter:card" content="summary">
-    <link rel="stylesheet" href="style.css?v=5">
+    <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
     <div id="landing">
@@ -27,6 +27,15 @@
             </nav>
         </div>
         <div class="landing-body">
+            <!-- Shown instead of the import buttons when a saved session exists (see session.js) -->
+            <div class="resume-card">
+                <p class="resume-title">welcome back.</p>
+                <p id="resume-summary" class="resume-summary"></p>
+                <div class="resume-progress"><div id="resume-progress-fill" class="resume-progress-fill"></div></div>
+                <button class="landing-import-btn resume-continue" onclick="continueSession()">continue where you left off</button>
+                <button class="resume-fresh" onclick="startFresh()">start fresh</button>
+            </div>
+
             <div class="landing-import-row">
                 <label class="landing-import-btn">
                     import collection
@@ -123,6 +132,20 @@
                     <button onclick="goBack()">undo last</button>
                 </div>
             </div>
+
+            <!-- "saved in this browser · clear". Hidden until the first save. -->
+            <p id="save-status" class="save-status" hidden>
+                <span class="save-status-normal">
+                    <span class="save-dot" aria-hidden="true"></span>
+                    <span id="save-status-text">saved in this browser</span>
+                    · <button class="text-btn" onclick="askToClear()">clear</button>
+                </span>
+                <span class="save-status-confirm">
+                    clear the saved session and start over?
+                    <button class="text-btn danger" onclick="confirmClear()">yes, clear</button>
+                    · <button class="text-btn" onclick="cancelClear()">cancel</button>
+                </span>
+            </p>
         </main>
 
         <aside class="crate-panel">
@@ -144,6 +167,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/jsmediatags@3.9.7/dist/jsmediatags.min.js"></script>
     <script src="shared.js?v=5"></script>
-    <script src="app.js?v=5"></script>
+    <script src="app.js?v=6"></script>
+    <script src="session.js?v=6"></script>
 </body>
 </html>
