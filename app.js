@@ -464,6 +464,9 @@ function goBack() {
 function showCrateView() {
     const crateView = document.getElementById("crate-view");
     crateView.innerHTML = "";
+    // Runs before the empty-case early return below, so the export
+    // buttons also update when the last track is un-sorted (e.g. undo).
+    updateExportButton();
 
     let crates = {};
     for (let track of tracks) {
@@ -502,8 +505,6 @@ function showCrateView() {
 
         crateView.appendChild(card);
     }
-
-    updateExportButton();
 }
 
 function showFinished() {

@@ -2,16 +2,24 @@
 
 ## What it is
 A web app for DJs to quickly sort their music library into custom bins/crates.
-The core loop: tracks load one by one, user taps a coloured bin button to assign it, crate view updates live on the right. Built in vanilla HTML, CSS, and JavaScript — no frameworks, no build tools, files opened directly in the browser.
+The core loop: tracks load one by one, user taps a coloured bin button to assign it, crate view updates live on the right. Built in vanilla HTML, CSS, and JavaScript — no frameworks, no build tools, static files only.
+
+## Working rules
+- Never push to GitHub, never touch `main`, never delete files without asking.
+- Keep it vanilla HTML, CSS and JS. No build tools, no npm, no frameworks. Ask before adding any dependency (CDN scripts included).
+- Commit after each stage with a clear message, then stop and give a short summary so the diff can be reviewed.
+- Test by running `python3 -m http.server` and checking in the browser, not by opening files directly (the live site is HTTPS, and some features behave differently on `file://`).
+- Keep this file up to date: update "What's working" and tick off "Next steps" as things are finished.
+- The owner is learning to code: keep code readable, use plain names, and add short comments where something isn't obvious.
 
 ## Stack
-Two tools, shared `style.css`. The page titles are the nav: "allocrate" and "IDEngine" sit side by side at heading size, with the current one dark and the other muted. Deployed at https://allocrate.app/ from the GitHub repo (so it runs over HTTPS, not file://).
-- `index.html` / `app.js` — the sorter
+Two tools, shared `style.css`. The page titles are the nav: "allocrate" and "IDEngine" sit side by side at heading size, with the current one dark and the other muted. Deployed at https://allocrate.app/ from the GitHub repo via `CNAME`.
+- `index.html` / `app.js` — the sorter (all sorter logic lives in `app.js`)
 - `idengine.html` / `idengine.js` — OCR a tracklist photo into search links
-- `style.css` — warm white background (#FAF9F5), coloured gradient bin buttons with Duolingo-style press effect, responsive two-column grid
-- `app.js` — all logic
+- `style.css` — warm white background (#FAF9F5), coloured gradient bin buttons with Duolingo-style press effect, responsive two-column grid (stacks below 800px)
+- `sample.xml` — a tiny rekordbox export for testing imports
 
-No backend, no npm, no dependencies. Keep it that way unless there's a strong reason not to.
+No backend, no npm. The only external scripts are CDN libraries (jsmediatags, Tesseract.js). Keep it that way unless there's a strong reason not to.
 
 ## What's working
 - Landing screen — shown on load, fades out when a file is imported; has logo, "import → sort → export" label row, and a prominent import button
