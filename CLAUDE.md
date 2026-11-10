@@ -29,7 +29,7 @@ No backend, no npm. The only external scripts are CDN libraries (jsmediatags, Te
 - Rekordbox XML import (parses TRACK nodes from COLLECTION, preserves original XML for export)
 - File/folder import — reads ID3 tags locally via jsmediatags (CDN), no audio is uploaded; falls back to "Artist - Title" filename parsing when tags are missing; skips non-audio and dotfiles
 - Track sorting — one tap assigns a bin and moves to next track
-- Keyboard shortcuts — bins get keys in order 1–9, 0, a–z (`SHORTCUT_KEYS`), shown as a small hint in each button's corner (hidden on touch screens). Space = skip, Backspace = undo (also on the finished screen), Enter = confirm in multi-crate mode. Ignored while typing in a field or holding Cmd/Ctrl/Alt. A key press flashes the button's pressed-down look. Enter in the new bin box adds the bin
+- Keyboard shortcuts — bins get keys in order 1–9, 0, a–z (`SHORTCUT_KEYS`). Keys are not shown on the buttons (owner's choice); they're listed in the help popup. Space = skip, Backspace = undo (also on the finished screen), Enter = confirm in multi-crate mode. Ignored while typing in a field or holding Cmd/Ctrl/Alt. A key press flashes the button's pressed-down look. Enter in the new bin box adds the bin
 - Multi-crate mode toggle — bins toggle on/off, next button confirms, `track.bin` becomes an array
 - Preset bin groups (mood, timing, genre) with toggle pills — multiple can be active at once, deduped union
 - Custom bin creation with golden-angle colour generation
@@ -69,7 +69,7 @@ No backend, no npm. The only external scripts are CDN libraries (jsmediatags, Te
 Full plan: "Allocrate Plan" doc. Direction: grow Allocrate into one library for every track a DJ cares about, owned or wanted, with sorting and IDEngine as tools on top. Quick and easy is the selling point. Stay vanilla JS; Supabase arrives in phase 4.
 
 ### Quick wins (do first)
-- [x] Keyboard shortcuts on the sort screen: 1-9 assign bins, then 0 and letters for extra bins, space = skip, backspace = undo. Show each key on its bin button.
+- [x] Keyboard shortcuts on the sort screen: 1-9 assign bins, then 0 and letters for extra bins, space = skip, backspace = undo. (Keys listed in the help popup, not on the buttons.)
 - [x] Share preview tags: `og:title`, `og:description`, `og:image` (logo) in the `<head>` of index.html and idengine.html.
 - [x] Feedback link: small "found a bug / got a suggestion" link (mailto, placeholder address in `shared.js`).
 - [x] Help popup works on touch devices (tap to open, tap elsewhere to close).

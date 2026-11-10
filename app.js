@@ -956,16 +956,9 @@ function renderBins() {
         const button = document.createElement("button");
         button.textContent = bin.name;
 
-        // Small key hint in the corner, e.g. "1", "0", "a"
+        // Tell screen readers which key picks this bin (not shown on screen)
         const key = SHORTCUT_KEYS[i];
-        if (key) {
-            const hint = document.createElement("kbd");
-            hint.className = "bin-key";
-            hint.textContent = key;
-            hint.setAttribute("aria-hidden", "true");
-            button.appendChild(hint);
-            button.setAttribute("aria-keyshortcuts", key);
-        }
+        if (key) button.setAttribute("aria-keyshortcuts", key);
         button.style.setProperty("--bg", bin.bg);
         button.style.setProperty("--sh", bin.shadow);
         button.style.color = bin.text;
