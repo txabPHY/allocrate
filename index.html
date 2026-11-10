@@ -4,7 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Allocrate</title>
-    <link rel="stylesheet" href="style.css?v=4">
+    <meta name="description" content="Sort your DJ library into crates, one tap per track. Import from rekordbox or a folder, export straight back. Runs in your browser.">
+
+    <!-- Share previews (iMessage, WhatsApp, Slack, Discord, X...) -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Allocrate">
+    <meta property="og:title" content="Allocrate — sort your tunes">
+    <meta property="og:description" content="Sort your DJ library into crates, one tap per track. Import from rekordbox or a folder, export straight back. Runs in your browser.">
+    <meta property="og:url" content="https://allocrate.app/">
+    <!-- must be a full https:// URL, relative paths don't work for previews -->
+    <meta property="og:image" content="https://allocrate.app/allocratelogo1.png">
+    <meta property="og:image:alt" content="Allocrate logo">
+    <meta name="twitter:card" content="summary">
+    <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
     <div id="landing">
@@ -120,15 +132,18 @@
     </div>
 
     <div id="help-wrap">
-        <div id="help-popup" role="tooltip">
+        <div id="help-popup">
             <p class="help-popup-title">what is allocrate?</p>
             <p class="help-popup-text">Allocrate helps you sort your DJ library into custom crates. Import your rekordbox collection, tag each track into a crate, then export it straight back into rekordbox.</p>
+            <p class="help-popup-keys">on a keyboard: <kbd>1</kbd>–<kbd>9</kbd> then <kbd>0</kbd>, <kbd>a</kbd>–<kbd>z</kbd> sort into the labelled bin · <kbd>space</kbd> skip · <kbd>⌫</kbd> undo · <kbd>enter</kbd> confirm in multi-crate</p>
+            <a class="feedback-link help-popup-feedback" href="#">found a bug / got a suggestion?</a>
         </div>
-        <button id="help-btn" aria-label="help" aria-describedby="help-popup">?</button>
+        <button id="help-btn" aria-label="help" aria-controls="help-popup" aria-expanded="false">?</button>
     </div>
     <p id="import-status" class="import-status" hidden></p>
 
     <script src="https://cdn.jsdelivr.net/npm/jsmediatags@3.9.7/dist/jsmediatags.min.js"></script>
-    <script src="app.js?v=4"></script>
+    <script src="shared.js?v=5"></script>
+    <script src="app.js?v=5"></script>
 </body>
 </html>

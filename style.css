@@ -280,11 +280,13 @@ body {
     background: var(--bg);
     box-shadow: 0 5px 0 var(--sh);
     transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+    position: relative; /* anchors the .bin-key hint */
 }
 
 .bin-buttons button:hover { filter: brightness(1.06); }
 
-.bin-buttons button:active {
+.bin-buttons button:active,
+.bin-buttons button.key-pressed {
     transform: translateY(5px);
     box-shadow: 0 0 0 var(--sh);
 }
@@ -293,6 +295,23 @@ body {
     outline: 2.5px solid rgba(255, 255, 255, 0.8);
     outline-offset: -4px;
     filter: brightness(1.1);
+}
+
+/* Keyboard hint in the top-left corner of each bin button */
+.bin-key {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.65rem;
+    line-height: 1;
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+/* Phones and tablets have no keyboard, so hide the hints there */
+@media (hover: none) {
+    .bin-key { display: none; }
 }
 
 .next-btn {
@@ -782,7 +801,8 @@ body.ide-page.has-image .ide-hero {
 }
 
 #help-wrap:hover #help-popup,
-#help-wrap:focus-within #help-popup {
+#help-wrap:focus-within #help-popup,
+#help-wrap.open #help-popup { /* .open is set by a tap, see shared.js */
     opacity: 1;
     visibility: visible;
     transform: translateY(0);
@@ -800,6 +820,45 @@ body.ide-page.has-image .ide-hero {
     font-size: 0.9rem;
     color: #8C887E;
     line-height: 1.6;
+}
+
+.help-popup-keys {
+    margin-top: 0.9rem;
+    font-size: 0.8rem;
+    color: #8C887E;
+    line-height: 1.9;
+}
+
+.help-popup-keys kbd {
+    font-family: inherit;
+    font-size: 0.72rem;
+    color: #2B2A26;
+    background: #FAF9F5;
+    border: 1px solid #E9E6DD;
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    padding: 0 5px;
+}
+
+/* No keyboard on touch screens, so don't explain keyboard shortcuts */
+@media (hover: none) {
+    .help-popup-keys { display: none; }
+}
+
+/* Quiet "found a bug?" link at the bottom of the help popup */
+.help-popup-feedback {
+    display: inline-block;
+    margin-top: 1.1rem;
+    font-size: 0.8rem;
+    color: #B5B1A6;
+    text-decoration: underline;
+    text-decoration-color: #E9E6DD;
+    text-underline-offset: 3px;
+}
+
+.help-popup-feedback:hover {
+    color: #2B2A26;
+    text-decoration-color: currentColor;
 }
 
 /* ── Track card "more info" ── */

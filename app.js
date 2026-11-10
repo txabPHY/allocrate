@@ -950,9 +950,22 @@ function togglePreset(key) {
 function renderBins() {
     const container = document.getElementById("bin-buttons");
     container.innerHTML = "";
-    for (const bin of getActiveBins()) {
+    const bins = getActiveBins();
+    for (let i = 0; i < bins.length; i++) {
+        const bin = bins[i];
         const button = document.createElement("button");
         button.textContent = bin.name;
+
+        // Small key hint in the corner, e.g. "1", "0", "a"
+        const key = SHORTCUT_KEYS[i];
+        if (key) {
+            const hint = document.createElement("kbd");
+            hint.className = "bin-key";
+            hint.textContent = key;
+            hint.setAttribute("aria-hidden", "true");
+            button.appendChild(hint);
+            button.setAttribute("aria-keyshortcuts", key);
+        }
         button.style.setProperty("--bg", bin.bg);
         button.style.setProperty("--sh", bin.shadow);
         button.style.color = bin.text;
@@ -963,6 +976,69 @@ function renderBins() {
         container.appendChild(button);
     }
 }
+
+// ── Keyboard shortcuts ──
+// Bin buttons get keys in this order: 1–9, then 0, then a–z.
+// That's 36 bins, which is more than anyone will have on screen at once.
+const SHORTCUT_KEYS = '1234567890abcdefghijklmnopqrstuvwxyz'.split('');
+
+function isTypingInAField(target) {
+    const tag = target.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable;
+}
+
+function handleShortcut(event) {
+    // Leave browser shortcuts like Cmd+R or Ctrl+F alone
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    // Typing a bin name shouldn't sort tracks
+    if (isTypingInAField(event.target)) return;
+    // Nothing imported yet (still on the landing screen)
+    if (currentQueue.length === 0) return;
+
+    const key = event.key.toLowerCase();
+
+    // Undo works on the finished screen too, like the "undo last" button
+    if (key === 'backspace') {
+        event.preventDefault(); // some browsers use Backspace for "go back a page"
+        goBack();
+        return;
+    }
+
+    if (isFinished) return;
+
+    if (key === ' ') {
+        // preventDefault stops the page scrolling, and stops a focused
+        // button from also being "clicked" by the space bar
+        event.preventDefault();
+        skipTrack();
+        return;
+    }
+
+    if (key === 'enter' && multiMode && selectedBins.length > 0) {
+        event.preventDefault();
+        confirmMultiSelection();
+        return;
+    }
+
+    const binIndex = SHORTCUT_KEYS.indexOf(key);
+    const bins = getActiveBins();
+    if (binIndex !== -1 && binIndex < bins.length) {
+        event.preventDefault();
+        flashBinButton(binIndex);
+        selectBin(bins[binIndex].name);
+    }
+}
+
+// Briefly show the pressed-down look on a bin button, so a key press
+// feels the same as a tap
+function flashBinButton(index) {
+    const button = document.getElementById('bin-buttons').children[index];
+    if (!button) return;
+    button.classList.add('key-pressed');
+    setTimeout(() => button.classList.remove('key-pressed'), 120);
+}
+
+document.addEventListener('keydown', handleShortcut);
 
 function addBin() {
     const input = document.getElementById("new-bin-name");
@@ -1035,6 +1111,11 @@ function renderTrackDetails() {
     details.classList.add('open');
     btn.textContent = 'less info';
 }
+
+// Pressing Enter in the "new bin name" box adds the bin
+document.getElementById('new-bin-name').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') addBin();
+});
 
 renderPresetPills();
 renderBins();
