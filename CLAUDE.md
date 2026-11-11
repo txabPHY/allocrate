@@ -29,9 +29,9 @@ Visual basics: system UI font for text (the nav wordmark keeps plain `sans-serif
 No backend, no npm. The only external scripts are CDN libraries (jsmediatags, Tesseract.js). Keep it that way unless there's a strong reason not to.
 
 ## What's working
-- Landing screen — shown on load, fades out when a file is imported; has logo, "import → sort → export" label row, and a prominent import button
-- Help button — fixed `?` bottom-right on both pages; hover reveals a card explaining the app (invisible bridge element so moving cursor → popup never flickers). Tap also toggles it (`.open` class, for touch screens); tap outside or Escape closes. The card ends with a quiet "found a bug / got a suggestion?" mailto link, and on the sorter lists the keyboard shortcuts (hidden on touch screens)
-- Share previews — `description`, `og:*` and `twitter:card` meta tags on both pages; `og:image` is the logo as an absolute https URL
+- Landing screen — shown on load, fades out after an import or "continue"; has logo, the import button with its "choose a folder · or drop anything here" hint, and the "import → sort → export" label row. When the library has tracks, the "welcome back." card replaces them (see below)
+- Help button — fixed `?` bottom-right on all three pages; hover reveals a card explaining the app (invisible bridge element so moving cursor → popup never flickers). Tap also toggles it (`.open` class, for touch screens); tap outside or Escape closes. The card ends with a quiet "found a bug / got a suggestion?" mailto link, and on the sorter lists the keyboard shortcuts (hidden on touch screens)
+- Share previews — `description`, `og:*` and `twitter:card` meta tags on all three pages; `og:image` is the logo as an absolute https URL
 - One import button — takes a rekordbox `.xml`, audio files, or any mix (`importItems`). Browsers can't pick files and folders in one dialog, so "choose a folder" (landing) / "folder" (header) is a second, quieter picker. Dropping files or folders anywhere on the page imports them too (full-page "drop to import" overlay; folders walked with the entries API). Imports **add to** the library, never replace it; the status message says how many were new and how many were already there
 - Rekordbox XML import (parses TRACK nodes from COLLECTION; the newest imported XML is kept for export)
 - Audio file import — reads ID3 tags locally via jsmediatags (CDN), no audio is uploaded; falls back to "Artist - Title" filename parsing when tags are missing; skips non-audio and dotfiles
@@ -88,12 +88,15 @@ No backend, no npm. The only external scripts are CDN libraries (jsmediatags, Te
 - `queue` / `currentIndex` / `skipped` (app.js) — the sorter's track ids; on the second pass `queue` is the old `skipped`
 - `isFinished` — boolean, true when all tracks in the current queue have been processed
 
+## Design choices awaiting review
+The design work from the stage 1–4 build (branch `claude-experiment`) hasn't been reviewed by the owner yet. The full numbered list (38 items) is in the stage 3+4 summary; the bulk of it is the "Design pass" commit (`c5b943f`), which can be reverted on its own. Until the owner has been through it, don't build further on those choices or treat them as settled, and ask before changing them.
+
 ## Next steps
 Full plan: "Allocrate Plan" doc. Direction: grow Allocrate into one library for every track a DJ cares about, owned or wanted, with sorting and IDEngine as tools on top. Quick and easy is the selling point. Stay vanilla JS; Supabase arrives in phase 4.
 
 ### Quick wins (do first)
 - [x] Keyboard shortcuts on the sort screen: 1-9 assign bins, then 0 and letters for extra bins, space = skip, backspace = undo. (Keys listed in the help popup, not on the buttons.)
-- [x] Share preview tags: `og:title`, `og:description`, `og:image` (logo) in the `<head>` of index.html and idengine.html.
+- [x] Share preview tags: `og:title`, `og:description`, `og:image` (logo) in the `<head>` of index.html, idengine.html and library.html.
 - [x] Feedback link: small "found a bug / got a suggestion" link (mailto, placeholder address in `shared.js`).
 - [x] Help popup works on touch devices (tap to open, tap elsewhere to close).
 - [ ] README: what it is, a screenshot, link to https://allocrate.app/.
