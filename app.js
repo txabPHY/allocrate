@@ -1,6 +1,9 @@
-let originalXML = null;
+// The sorter. Tracks, crates and saving live in library.js (loaded first);
+// this file is the tap-to-sort screen, importing, and exporting.
 
-let tracks = [];
+// The rekordbox XML as imported, kept so export can amend it rather than
+// build a new one. Saved separately from the library because it can be huge.
+let originalXML = null;
 
 const presets = {
     mood: [
@@ -29,10 +32,8 @@ const presets = {
         { name: "breaks",      bg: "linear-gradient(135deg, #FF44CC, #880066)", text: "#fff",    shadow: "#5E0047" }
     ]
 };
-let activePresets = new Set(['mood']);
-let customBins = [];
-
-let customBinCount = 0;
+// Which preset groups are switched on. Saved in library.settings.
+let activePresets = new Set(library.settings.activePresets);
 
 function hslToRgb(h, s, l) {
     s /= 100;
@@ -46,8 +47,9 @@ function hslToRgb(h, s, l) {
 }
 
 function nextBinColour() {
-    const hue = (25 + customBinCount * 137.5) % 360;
-    customBinCount++;
+    // golden angle (137.5°) keeps each new colour far from the last ones
+    const hue = (25 + library.settings.customBinCount * 137.5) % 360;
+    library.settings.customBinCount++;
 
     const bg = `linear-gradient(135deg, hsl(${hue}, 90%, 65%), hsl(${(hue + 30) % 360}, 95%, 42%))`;
     const shadow = `hsl(${(hue + 15) % 360}, 90%, 28%)`;
@@ -59,14 +61,20 @@ function nextBinColour() {
     return { bg, text, shadow };
 }
 
-let skippedTracks = [];
-let currentQueue = tracks;
+// The sorter works through a queue of track ids, starting with the inbox
+// (tracks in no crate). Skipped ids get a second pass at the end.
+let queue = [];
 let currentIndex = 0;
-let multiMode = false;
-let selectedBins = [];
+let skipped = [];
+
+let multiMode = library.settings.multiMode;
+let selectedBins = [];   // multi-crate mode: bins picked for the current track
 let isFinished = false;
 let moreInfoOpen = false;
-let importedFromFiles = false;
+
+function currentTrack() {
+    return findTrack(queue[currentIndex]);
+}
 
 const previewAudio = new Audio();
 let previewUrl = null;
@@ -101,7 +109,7 @@ function loadPreview(track) {
     document.getElementById('no-preview-msg').textContent = '';
 
     const reqId = ++previewRequestId;
-    const q = encodeURIComponent(`artist:"${track.artist}" track:"${track.name}"`);
+    const q = encodeURIComponent(`artist:"${track.artist}" track:"${track.title}"`);
 
     jsonp(`https://api.deezer.com/search?q=${q}&limit=1&output=jsonp`, function (data) {
         if (reqId !== previewRequestId) return;
@@ -136,6 +144,7 @@ function stopPreview() {
 }
 
 
+// Returns the COLLECTION's tracks as fields ready for addTrack()
 function parseRekordboxXML(xmlString) {
     const parser = new DOMParser();
     const doc = parser.parseFromString(xmlString, "application/xml");
@@ -143,42 +152,22 @@ function parseRekordboxXML(xmlString) {
     const collection = doc.getElementsByTagName("COLLECTION")[0];
     if (!collection) return [];
 
-    const trackNodes = collection.getElementsByTagName("TRACK");
     const parsed = [];
-
-    for (const node of trackNodes) {
+    for (const node of collection.getElementsByTagName("TRACK")) {
         parsed.push({
-            name:   node.getAttribute("Name") || "Unknown",
-            artist: node.getAttribute("Artist") || "Unknown",
-            bpm:    node.getAttribute("AverageBpm") || "",
-            key:    node.getAttribute("Tonality") || "",
-            year:   node.getAttribute("Year") || "",
-            id:     node.getAttribute("TrackID") || "",
-            location: decodeLocation(node.getAttribute("Location")),
-            bin: null
+            title:       node.getAttribute("Name") || "",
+            artist:      node.getAttribute("Artist") || "",
+            bpm:         node.getAttribute("AverageBpm") || "",
+            key:         node.getAttribute("Tonality") || "",
+            year:        node.getAttribute("Year") || "",
+            rekordboxId: node.getAttribute("TrackID") || "",
+            location:    decodeLocation(node.getAttribute("Location")),
+            status: 'owned',
+            ownedVia: 'rekordbox',
+            addedVia: 'rekordbox',
         });
     }
-
     return parsed;
-}
-
-function handleUpload(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = function () {
-        originalXML = reader.result;
-        importedFromFiles = false;
-        const parsed = parseRekordboxXML(reader.result);
-        if (parsed.length === 0) {
-            alert("No tracks found. Is this a rekordbox collection XML?");
-            return;
-        }
-        dismissLanding();
-        loadTracks(parsed);
-    };
-    reader.readAsText(file);
 }
 
 /* ── Folder / file import (reads ID3 tags locally, nothing is uploaded) ── */
@@ -255,30 +244,32 @@ function tagYear(tags) {
     return match ? match[0] : '';
 }
 
-// "Artist - Title.mp3" → {artist, name}; anything else keeps the whole stem as the name.
+// "Artist - Title.mp3" → {artist, title}; anything else keeps the whole stem as the title.
 function fromFilename(file) {
     const stem = file.name.replace(/\.[^.]+$/, '').trim();
     const parts = stem.split(' - ');
     if (parts.length >= 2 && parts[0].trim()) {
-        return { artist: parts[0].trim(), name: parts.slice(1).join(' - ').trim() };
+        return { artist: parts[0].trim(), title: parts.slice(1).join(' - ').trim() };
     }
-    return { artist: 'Unknown', name: stem };
+    return { artist: 'Unknown', title: stem };
 }
 
-function buildTrackFromFile(file, tags, id) {
+// `path` is relative to the folder that was picked or dropped
+function buildTrackFromFile(file, tags, path) {
     const fallback = fromFilename(file);
     const title = tags ? frameText(tags.title) : '';
     const artist = tags ? frameText(tags.artist) : '';
     return {
-        name:   title || fallback.name,
+        title:  title || fallback.title,
         artist: artist || fallback.artist,
         bpm:    tags ? tagBpm(tags) : '',
         key:    tags ? tagKey(tags) : '',
         year:   tags ? tagYear(tags) : '',
-        id:     String(id),
-        // relative to the imported folder root; browsers never expose absolute paths
-        location: relativeInsideRoot(file),
-        bin: null
+        // browsers never expose absolute paths, so this is relative
+        location: path,
+        status: 'owned',
+        ownedVia: 'file',
+        addedVia: 'file',
     };
 }
 
@@ -306,54 +297,216 @@ async function readAllTags(files, onProgress) {
     return results;
 }
 
-function showImportStatus(text) {
+// Small message bottom-left. Pass hideAfter (ms) to fade it away by itself.
+let importStatusTimer = null;
+function showImportStatus(text, hideAfter) {
     const el = document.getElementById('import-status');
     el.textContent = text;
     el.hidden = false;
+    clearTimeout(importStatusTimer);
+    if (hideAfter) importStatusTimer = setTimeout(hideImportStatus, hideAfter);
 }
 
 function hideImportStatus() {
     document.getElementById('import-status').hidden = true;
 }
 
-async function handleFolderUpload(event) {
-    const selected = Array.from(event.target.files || []);
-    const audioFiles = selected.filter(isAudioFile);
-    event.target.value = '';  // so picking the same folder again still fires onchange
+/* ── One import button: works out what it was given ── */
 
-    if (audioFiles.length === 0) {
-        alert('No supported audio files found.\nSupported: mp3, wav, aiff, flac, m4a, aac.');
+// From the file pickers (the "import" button, or "choose a folder")
+async function handleFilePick(event) {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';   // so picking the same thing again still fires
+    await importItems(files.map(file => ({ file: file, path: relativeInsideRoot(file) })));
+}
+
+// `items` is a list of { file, path }. Rekordbox XML and audio files are
+// both accepted, in any mix; anything else is ignored.
+async function importItems(items) {
+    const xmlItems = items.filter(item => item.file.name.toLowerCase().endsWith('.xml'));
+    const audioItems = items.filter(item => isAudioFile(item.file));
+
+    if (xmlItems.length === 0 && audioItems.length === 0) {
+        showImportStatus('nothing to import: choose a rekordbox .xml or audio files', 5000);
         return;
     }
 
-    showImportStatus(`reading tags… 0 / ${audioFiles.length}`);
-    const tagList = await readAllTags(audioFiles, (done, total) => {
-        showImportStatus(`reading tags… ${done} / ${total}`);
-    });
+    let added = 0;
+    let alreadyThere = 0;
+    function add(fields) {
+        const result = addTrack(fields);
+        if (result.isNew) added++; else alreadyThere++;
+    }
 
-    const parsed = audioFiles.map((file, i) => buildTrackFromFile(file, tagList[i], i + 1));
+    for (const item of xmlItems) {
+        const text = await item.file.text();
+        const parsed = parseRekordboxXML(text);
+        if (parsed.length === 0) continue;   // not a rekordbox collection
+        originalXML = text;                  // the newest XML is the one export amends
+        parsed.forEach(add);
+    }
 
-    hideImportStatus();
-    originalXML = null;   // nothing to amend — export will build a fresh document
-    importedFromFiles = true;
+    if (audioItems.length > 0) {
+        showImportStatus(`reading tags… 0 / ${audioItems.length}`);
+        const files = audioItems.map(item => item.file);
+        const tagList = await readAllTags(files, (done, total) => {
+            showImportStatus(`reading tags… ${done} / ${total}`);
+        });
+        audioItems.forEach((item, i) => add(buildTrackFromFile(item.file, tagList[i], item.path)));
+    }
+
+    if (added + alreadyThere === 0) {
+        showImportStatus('no tracks found. Is that a rekordbox collection export?', 6000);
+        return;
+    }
+
+    saveOriginalXML();
+    startSorting();
     dismissLanding();
-    loadTracks(parsed);
+
+    let message = `added ${added} new track${added === 1 ? '' : 's'}`;
+    if (alreadyThere > 0) message += ` · ${alreadyThere} already in your library`;
+    showImportStatus(message, 5000);
 }
 
-function loadTracks(newTracks) {
-    tracks = newTracks;
-    currentQueue = tracks;
+// Dropping files or folders anywhere on the page imports them too.
+// Folders have to be walked through by hand with the "entries" API.
+async function filesFromDrop(dataTransfer) {
+    const items = [];
+    const entries = Array.from(dataTransfer.items || [])
+        .map(item => item.webkitGetAsEntry ? item.webkitGetAsEntry() : null)
+        .filter(Boolean);
+
+    async function walk(entry, pathSoFar) {
+        if (entry.isFile) {
+            const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+            items.push({ file: file, path: pathSoFar + file.name });
+        } else if (entry.isDirectory) {
+            const reader = entry.createReader();
+            // readEntries hands back at most ~100 at a time, so keep asking until it's empty
+            while (true) {
+                const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+                if (batch.length === 0) break;
+                for (const child of batch) await walk(child, pathSoFar + entry.name + '/');
+            }
+        }
+    }
+
+    for (const entry of entries) {
+        // a dropped folder's own name isn't part of the path, same as the folder picker
+        if (entry.isDirectory) {
+            const reader = entry.createReader();
+            while (true) {
+                const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+                if (batch.length === 0) break;
+                for (const child of batch) await walk(child, '');
+            }
+        } else {
+            await walk(entry, '');
+        }
+    }
+    // Browsers without the entries API still give us plain files
+    if (entries.length === 0) {
+        for (const file of Array.from(dataTransfer.files || [])) items.push({ file: file, path: file.name });
+    }
+    return items;
+}
+
+function setUpDropZone() {
+    let dragDepth = 0;   // dragenter/leave fire for every child element, so count them
+    const isFileDrag = event => Array.from(event.dataTransfer.types || []).includes('Files');
+
+    document.addEventListener('dragenter', event => {
+        if (!isFileDrag(event)) return;
+        dragDepth++;
+        document.body.classList.add('dragging-files');
+    });
+    document.addEventListener('dragleave', () => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) document.body.classList.remove('dragging-files');
+    });
+    document.addEventListener('dragover', event => {
+        if (isFileDrag(event)) event.preventDefault();   // needed to allow dropping
+    });
+    document.addEventListener('drop', async event => {
+        if (!isFileDrag(event)) return;
+        event.preventDefault();   // stop the browser opening the file
+        dragDepth = 0;
+        document.body.classList.remove('dragging-files');
+        importItems(await filesFromDrop(event.dataTransfer));
+    });
+}
+
+/* ── Sorting ── */
+
+// Fresh queue: everything in the inbox, in library order
+function startSorting() {
+    queue = inboxTracks().map(t => t.id);
+    skipped = [];
     currentIndex = 0;
-    skippedTracks = [];
+    saveSorter();
+    showSorter();
+}
+
+// Carry on from where library.sorter says we were. Tracks deleted since are
+// dropped; tracks added to the inbox since (e.g. from IDEngine) go on the end.
+function resumeSorting() {
+    const saved = library.sorter;
+    const exists = new Set(library.tracks.map(t => t.id));
+
+    queue = saved.queue.filter(id => exists.has(id));
+    // count only the surviving tracks before the old position
+    currentIndex = saved.queue.slice(0, saved.index).filter(id => exists.has(id)).length;
+    skipped = saved.skipped.filter(id => exists.has(id));
+    addNewInboxTracksToQueue();
+    showSorter();
+}
+
+function addNewInboxTracksToQueue() {
+    const known = new Set(queue.concat(skipped));
+    for (const track of inboxTracks()) {
+        if (!known.has(track.id)) queue.push(track.id);
+    }
+}
+
+// Draws whichever sorter screen fits: the current track, or "all sorted."
+function showSorter() {
+    renderPresetPills();
+    renderBins();
     showCrateView();
-    showTrack();
-    // A new import replaces any saved session (saveSoon etc. live in session.js)
-    saveOriginalXML();
-    saveSoon();
+    if (currentIndex < queue.length) {
+        showTrack();
+    } else if (skipped.length > 0) {
+        goToSkipped();
+    } else {
+        showFinished();
+    }
+}
+
+// Copies the sorter's position and settings into the library, then saves
+function saveSorter() {
+    library.sorter = { queue: queue, index: currentIndex, skipped: skipped };
+    library.settings.activePresets = [...activePresets];
+    library.settings.multiMode = multiMode;
+    saveLibrarySoon();
+}
+
+// Moves on after the current track is dealt with
+function nextTrack() {
+    currentIndex++;
+    saveSorter();
+    if (currentIndex < queue.length) {
+        showTrack();
+    } else if (skipped.length > 0) {
+        goToSkipped();
+    } else {
+        showFinished();
+    }
 }
 
 function showTrack() {
-    if (currentQueue.length === 0) return;
+    const track = currentTrack();
+    if (!track) return;
 
     isFinished = false;
     document.getElementById('sorting-ui').classList.remove('hidden');
@@ -361,46 +514,51 @@ function showTrack() {
 
     const card = document.querySelector('.track-card');
     card.classList.remove('animate');
-    void card.offsetWidth;
+    void card.offsetWidth;   // forces the browser to restart the entrance animation
     card.classList.add('animate');
 
     selectedBins = [];
     document.getElementById('next-btn').hidden = true;
     if (multiMode) renderBins();
 
-    const track = currentQueue[currentIndex];
-    document.getElementById('track-name').textContent = track.name;
+    document.getElementById('track-name').textContent = track.title;
     document.getElementById('track-artist').textContent = track.artist;
+    document.getElementById('track-wanted').hidden = track.status !== 'wanted';
     moreInfoOpen = false;
     renderTrackDetails();
     loadPreview(track);
 
-    document.getElementById('track-counter').textContent = (currentIndex + 1) + ' / ' + currentQueue.length;
-    document.getElementById('progress-fill').style.width = (currentIndex / currentQueue.length * 100) + '%';
+    document.getElementById('track-counter').textContent = (currentIndex + 1) + ' / ' + queue.length;
+    document.getElementById('progress-fill').style.width = (currentIndex / queue.length * 100) + '%';
 }
 
-function selectBin(bin_name) {
+// Which preset group a bin name belongs to, or 'custom'
+function groupOfBin(name) {
+    for (const [group, bins] of Object.entries(presets)) {
+        if (bins.some(bin => bin.name === name)) return group;
+    }
+    return 'custom';
+}
+
+// Puts the current track in the crate for this bin (creating the crate the first time)
+function putCurrentTrackInBin(binName) {
+    const bin = findBinData(binName);
+    const crate = ensureCrate(binName, bin, groupOfBin(binName));
+    putTrackInCrate(queue[currentIndex], crate.id);
+}
+
+function selectBin(binName) {
     if (!multiMode) {
-        const track = currentQueue[currentIndex];
-        track.bin = bin_name;
-        saveSoon();
+        putCurrentTrackInBin(binName);
         showCrateView();
-        currentIndex++;
-        if (currentIndex >= currentQueue.length) {
-            if (skippedTracks.length > 0) {
-                goToSkipped();
-                return;
-            }
-            showFinished();
-            return;
-        }
-        showTrack();
+        nextTrack();
         return;
     }
 
-    const idx = selectedBins.indexOf(bin_name);
+    // multi-crate mode: tapping toggles the bin, "next" confirms
+    const idx = selectedBins.indexOf(binName);
     if (idx === -1) {
-        selectedBins.push(bin_name);
+        selectedBins.push(binName);
     } else {
         selectedBins.splice(idx, 1);
     }
@@ -410,48 +568,30 @@ function selectBin(bin_name) {
 
 function confirmMultiSelection() {
     if (selectedBins.length === 0) return;
-    const track = currentQueue[currentIndex];
-    track.bin = [...selectedBins];
+    for (const binName of selectedBins) putCurrentTrackInBin(binName);
     selectedBins = [];
-    saveSoon();
-    showCrateView();
     document.getElementById('next-btn').hidden = true;
-    currentIndex++;
-    if (currentIndex >= currentQueue.length) {
-        if (skippedTracks.length > 0) {
-            goToSkipped();
-            return;
-        }
-        showFinished();
-        return;
-    }
-    showTrack();
+    showCrateView();
+    nextTrack();
 }
 
 function skipTrack() {
-    skippedTracks.push(currentQueue[currentIndex]);
-    saveSoon();
-    currentIndex = currentIndex + 1;
-    if (currentIndex >= currentQueue.length) {
-        if (skippedTracks.length > 0) {
-            goToSkipped();
-            return;
-        }
-        showFinished();
-        return;
-    }
-    showTrack();
+    if (!currentTrack()) return;
+    skipped.push(queue[currentIndex]);
+    nextTrack();
 }
 
+// Second pass: the skipped tracks become the queue
 function goToSkipped() {
-    currentQueue = skippedTracks;
-    skippedTracks = [];
+    queue = skipped;
+    skipped = [];
     currentIndex = 0;
-    saveSoon();
+    saveSorter();
     showTrack();
 }
 
 function goBack() {
+    if (queue.length === 0) return;
     currentIndex = currentIndex - 1;
     if (currentIndex < 0) {
         currentIndex = 0;
@@ -462,9 +602,11 @@ function goBack() {
         }
         return;
     }
-    const track = currentQueue[currentIndex];
-    track.bin = null;
-    saveSoon();
+    const trackId = queue[currentIndex];
+    takeTrackOutOfAllCrates(trackId);
+    // if it had been skipped, un-skip it too, or it would come round again
+    skipped = skipped.filter(id => id !== trackId);
+    saveSorter();
     showCrateView();
     showTrack();
 }
@@ -476,17 +618,10 @@ function showCrateView() {
     // buttons also update when the last track is un-sorted (e.g. undo).
     updateExportButton();
 
-    let crates = {};
-    for (let track of tracks) {
-        if (!track.bin) continue;
-        const binNames = Array.isArray(track.bin) ? track.bin : [track.bin];
-        for (const bin of binNames) {
-            if (!crates[bin]) crates[bin] = [];
-            crates[bin].push(track);
-        }
-    }
+    const { tracksOfCrate } = crateIndex();
+    const fullCrates = library.crates.filter(crate => tracksOfCrate.has(crate.id));
 
-    if (Object.keys(crates).length === 0) {
+    if (fullCrates.length === 0) {
         const empty = document.createElement("p");
         empty.className = "crate-empty";
         empty.textContent = "Tracks you sort will show up here.";
@@ -494,20 +629,20 @@ function showCrateView() {
         return;
     }
 
-    for (const [bin, binTracks] of Object.entries(crates)) {
+    for (const crate of fullCrates) {
+        const crateTracks = tracksOfCrate.get(crate.id).map(findTrack).filter(Boolean);
         const card = document.createElement("div");
         card.className = "crate-card";
 
         const heading = document.createElement("h3");
-        heading.textContent = `${bin} (${binTracks.length})`;
-        const binData = findBinData(bin);
-        heading.style.background = binData ? binData.bg : "#E9E6DD";
-        heading.style.color = binData ? binData.text : "#2B2A26";
+        heading.textContent = `${crate.name} (${crateTracks.length})`;
+        heading.style.background = crate.colour.bg;
+        heading.style.color = crate.colour.text;
         card.appendChild(heading);
 
-        for (const track of binTracks) {
+        for (const track of crateTracks) {
             const song = document.createElement("p");
-            song.textContent = `${track.name} - ${track.artist}`;
+            song.textContent = `${track.title} - ${track.artist}`;
             card.appendChild(song);
         }
 
@@ -521,16 +656,11 @@ function showFinished() {
     selectedBins = [];
     document.getElementById('next-btn').hidden = true;
     document.getElementById('progress-fill').style.width = '100%';
-    document.getElementById('track-counter').textContent = currentQueue.length + ' / ' + currentQueue.length;
+    document.getElementById('track-counter').textContent = queue.length + ' / ' + queue.length;
 
-    const binnedTracks = tracks.filter(t => t.bin && (!Array.isArray(t.bin) || t.bin.length > 0));
-    const crateNames = new Set();
-    for (const track of binnedTracks) {
-        const bins = Array.isArray(track.bin) ? track.bin : [track.bin];
-        for (const b of bins) crateNames.add(b);
-    }
-    const tc = binnedTracks.length;
-    const cc = crateNames.size;
+    const { cratesOfTrack, tracksOfCrate } = crateIndex();
+    const tc = cratesOfTrack.size;
+    const cc = tracksOfCrate.size;
     document.getElementById('finished-subtitle').textContent =
         `${tc} track${tc !== 1 ? 's' : ''} across ${cc} crate${cc !== 1 ? 's' : ''}`;
 
@@ -539,22 +669,32 @@ function showFinished() {
 }
 
 function updateExportButton() {
-    const hasBin = tracks.some(t => t.bin && (!Array.isArray(t.bin) || t.bin.length > 0));
-    document.getElementById('export-btn').disabled = !hasBin;
-    document.getElementById('export-crates-btn').disabled = !hasBin;
+    const hasSortedTracks = library.crateTracks.length > 0;
+    document.getElementById('export-btn').disabled = !hasSortedTracks;
+    document.getElementById('export-crates-btn').disabled = !hasSortedTracks;
 }
 
-function buildCrates() {
-    const crates = {};
-    for (const track of tracks) {
-        if (!track.bin || !track.id) continue;
-        const binNames = Array.isArray(track.bin) ? track.bin : [track.bin];
-        for (const bin of binNames) {
-            if (!crates[bin]) crates[bin] = [];
-            crates[bin].push(track.id);
-        }
+/* ── Export XML ── */
+
+// Absolute paths come from rekordbox; file imports only have relative ones
+function hasAbsolutePath(track) {
+    return !!track.location && (track.location.startsWith('/') || /^[A-Za-z]:/.test(track.location));
+}
+
+// [[crateName, [trackKey, ...]], ...] for every crate with at least one exportable track.
+// `keyOf(track)` returns the TrackID to write, or nothing to leave the track out.
+function buildCrates(keyOf) {
+    const { tracksOfCrate } = crateIndex();
+    const result = [];
+    for (const crate of library.crates) {
+        const keys = (tracksOfCrate.get(crate.id) || [])
+            .map(findTrack)
+            .filter(Boolean)
+            .map(keyOf)
+            .filter(Boolean);
+        if (keys.length > 0) result.push([crate.name, keys]);
     }
-    return Object.entries(crates);
+    return result;
 }
 
 function buildAllocrateFolder(doc, crateEntries) {
@@ -587,7 +727,11 @@ function findRootNode(doc) {
 }
 
 // Amend path — keep the user's COLLECTION and PLAYLISTS untouched, swap in our folder.
-function buildAmendedDoc(crateEntries) {
+// Only tracks that came from rekordbox (so have a TrackID in it) can go in.
+function buildAmendedDoc() {
+    const crateEntries = buildCrates(track => track.rekordboxId);
+    if (crateEntries.length === 0) return null;
+
     const doc = new DOMParser().parseFromString(originalXML, "application/xml");
     const rootNode = findRootNode(doc);
     if (!rootNode) return null;
@@ -603,8 +747,15 @@ function buildAmendedDoc(crateEntries) {
     return doc;
 }
 
-// Fresh path — file import has no source XML, so synthesise a whole document.
-function buildFreshDoc(crateEntries) {
+// Fresh path — no source XML (file imports, or it was too big to save),
+// so build a whole document. Every owned track with a file path goes in,
+// numbered 1, 2, 3... as rekordbox expects.
+function buildFreshDoc() {
+    const exportable = library.tracks.filter(t => t.status === 'owned' && t.location);
+    const exportId = new Map(exportable.map((track, i) => [track.id, String(i + 1)]));
+    const crateEntries = buildCrates(track => exportId.get(track.id));
+    if (crateEntries.length === 0) return null;
+
     const template =
         '<DJ_PLAYLISTS Version="1.0.0">' +
         '<PRODUCT Name="Allocrate" Version="1.0" Company="Allocrate"/>' +
@@ -614,23 +765,19 @@ function buildFreshDoc(crateEntries) {
     const doc = new DOMParser().parseFromString(template, "application/xml");
 
     const collection = doc.getElementsByTagName("COLLECTION")[0];
-    collection.setAttribute("Entries", String(tracks.length));
+    collection.setAttribute("Entries", String(exportable.length));
 
-    for (const track of tracks) {
+    for (const track of exportable) {
         const node = doc.createElement("TRACK");
-        node.setAttribute("TrackID", track.id);
-        node.setAttribute("Name", track.name || "");
+        node.setAttribute("TrackID", exportId.get(track.id));
+        node.setAttribute("Name", track.title || "");
         node.setAttribute("Artist", track.artist || "");
         if (track.bpm)  node.setAttribute("AverageBpm", track.bpm);
         if (track.key)  node.setAttribute("Tonality", track.key);
         if (track.year) node.setAttribute("Year", track.year);
-        if (track.location) {
-            // XML imports hold absolute paths, which rekordbox wants as file:// URLs.
-            // (Only happens if the original XML was too big to save, see session.js.)
-            // File imports only have relative paths, which are written as they are.
-            const location = importedFromFiles ? track.location : encodeLocation(track.location);
-            node.setAttribute("Location", location);
-        }
+        // rekordbox wants absolute paths as file:// URLs; relative ones are written as they are
+        const location = hasAbsolutePath(track) ? encodeLocation(track.location) : track.location;
+        node.setAttribute("Location", location);
         collection.appendChild(node);
     }
 
@@ -641,11 +788,11 @@ function buildFreshDoc(crateEntries) {
 }
 
 function exportXML() {
-    const crateEntries = buildCrates();
-    if (crateEntries.length === 0) return;
-
-    const doc = originalXML ? buildAmendedDoc(crateEntries) : buildFreshDoc(crateEntries);
-    if (!doc) return;
+    const doc = originalXML ? buildAmendedDoc() : buildFreshDoc();
+    if (!doc) {
+        showImportStatus("nothing to export yet: none of your sorted tracks have a file", 5000);
+        return;
+    }
 
     // Chrome's serializer keeps the source declaration, Firefox drops it — add one only if missing
     let xmlString = new XMLSerializer().serializeToString(doc);
@@ -667,6 +814,27 @@ function exportXML() {
 }
 
 /* ── Crate export: M3U playlists + symlink script, bundled as one zip ── */
+
+// The imported XML is saved under its own key, once per import (see library.js
+// for why). If it's too big for storage it's skipped, and export builds a fresh document.
+const XML_KEY = 'allocrate.originalXML';
+
+function saveOriginalXML() {
+    try {
+        if (originalXML) localStorage.setItem(XML_KEY, originalXML);
+        else localStorage.removeItem(XML_KEY);
+    } catch (err) {
+        try { localStorage.removeItem(XML_KEY); } catch (e) { /* storage blocked */ }
+    }
+}
+
+function readSavedXML() {
+    try {
+        return localStorage.getItem(XML_KEY);
+    } catch (err) {
+        return null;
+    }
+}
 
 // rekordbox stores "file://localhost/Users/me/Music/x.mp3" — turn it into a real path
 function decodeLocation(raw) {
@@ -721,17 +889,17 @@ function uniqueName(used, base) {
     return candidate;
 }
 
+// [[crateName, [track, ...]], ...] for the zip export: owned tracks with a file path
 function crateGroups() {
-    const crates = {};
-    for (const track of tracks) {
-        if (!track.bin) continue;
-        const binNames = Array.isArray(track.bin) ? track.bin : [track.bin];
-        for (const bin of binNames) {
-            if (!crates[bin]) crates[bin] = [];
-            crates[bin].push(track);
-        }
+    const { tracksOfCrate } = crateIndex();
+    const groups = [];
+    for (const crate of library.crates) {
+        const crateTracks = (tracksOfCrate.get(crate.id) || [])
+            .map(findTrack)
+            .filter(track => track && track.location);
+        if (crateTracks.length > 0) groups.push([crate.name, crateTracks]);
     }
-    return Object.entries(crates);
+    return groups;
 }
 
 /* minimal stored-mode zip writer — avoids pulling in a zip dependency */
@@ -812,7 +980,7 @@ function buildM3U(binTracks) {
     const lines = ['#EXTM3U'];
     for (const track of binTracks) {
         if (!track.location) continue;
-        lines.push('#EXTINF:-1,' + track.artist + ' - ' + track.name);
+        lines.push('#EXTINF:-1,' + track.artist + ' - ' + track.title);
         lines.push(track.location);
     }
     return lines.join('\n') + '\n';
@@ -840,9 +1008,9 @@ function buildShellScript(groups) {
             if (!track.location) { missing++; continue; }
             const link = uniqueName(used, baseName(track.location));
             // relative paths resolve against the script's own directory
-            const target = importedFromFiles
-                ? '"$ROOT"/' + shQuote(track.location)
-                : shQuote(track.location);
+            const target = hasAbsolutePath(track)
+                ? shQuote(track.location)
+                : '"$ROOT"/' + shQuote(track.location);
             lines.push('ln -sfn ' + target + ' "$OUT"/' + shQuote(folder) + '/' + shQuote(link));
         }
         lines.push('');
@@ -855,7 +1023,8 @@ function buildShellScript(groups) {
 
 function buildReadme(groups) {
     const total = groups.reduce((n, g) => n + g[1].length, 0);
-    const where = importedFromFiles
+    const anyRelative = groups.some(([, groupTracks]) => groupTracks.some(t => !hasAbsolutePath(t)));
+    const where = anyRelative
         ? 'the folder you imported'
         : 'anywhere (the paths inside are absolute)';
     return [
@@ -874,7 +1043,7 @@ function buildReadme(groups) {
         '*.m3u8',
         '  One playlist per crate. Drag them into rekordbox, Serato, Traktor, VirtualDJ',
         '  or any player that reads m3u.',
-        (importedFromFiles
+        (anyRelative
             ? '  These use relative paths, so keep them in the folder you imported.'
             : '  These use absolute paths, so they work from anywhere.'),
         ''
@@ -883,7 +1052,10 @@ function buildReadme(groups) {
 
 function exportCrates() {
     const groups = crateGroups();
-    if (groups.length === 0) return;
+    if (groups.length === 0) {
+        showImportStatus("nothing to export yet: none of your sorted tracks have a file", 5000);
+        return;
+    }
 
     const entries = [
         { name: 'README.txt', text: buildReadme(groups) },
@@ -912,12 +1084,13 @@ function exportCrates() {
 function toggleMode() {
     multiMode = !multiMode;
     selectedBins = [];
-    saveSoon();
+    saveSorter();
     document.getElementById('mode-toggle').classList.toggle('active', multiMode);
     document.getElementById('next-btn').hidden = true;
     renderBins();
 }
 
+// The bins on screen: the switched-on preset groups, then your own crates
 function getActiveBins() {
     const seen = new Set();
     const result = [];
@@ -930,7 +1103,7 @@ function getActiveBins() {
             }
         }
     }
-    for (const bin of customBins) {
+    for (const bin of customBins()) {
         if (!seen.has(bin.name)) {
             seen.add(bin.name);
             result.push(bin);
@@ -939,12 +1112,19 @@ function getActiveBins() {
     return result;
 }
 
+// Your own crates, shaped like preset bins ({ name, bg, text, shadow })
+function customBins() {
+    return library.crates
+        .filter(crate => crate.group === 'custom')
+        .map(crate => ({ name: crate.name, bg: crate.colour.bg, text: crate.colour.text, shadow: crate.colour.shadow }));
+}
+
 function findBinData(name) {
     for (const binList of Object.values(presets)) {
         const found = binList.find(b => b.name === name);
         if (found) return found;
     }
-    return customBins.find(b => b.name === name) || null;
+    return customBins().find(b => b.name === name) || null;
 }
 
 function renderPresetPills() {
@@ -965,7 +1145,7 @@ function togglePreset(key) {
     } else {
         activePresets.add(key);
     }
-    saveSoon();
+    saveSorter();
     renderPresetPills();
     renderBins();
 }
@@ -1008,8 +1188,8 @@ function handleShortcut(event) {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     // Typing a bin name shouldn't sort tracks
     if (isTypingInAField(event.target)) return;
-    // Nothing imported yet (still on the landing screen)
-    if (currentQueue.length === 0) return;
+    // Nothing to sort yet (still on the landing screen)
+    if (queue.length === 0) return;
 
     const key = event.key.toLowerCase();
 
@@ -1056,20 +1236,17 @@ function flashBinButton(index) {
 
 document.addEventListener('keydown', handleShortcut);
 
+// "new bin name" box: makes a custom crate straight away, so it sticks around
+// even before anything is sorted into it
 function addBin() {
     const input = document.getElementById("new-bin-name");
     const name = input.value.trim();
     if (name === "") return;
 
-    const colour = nextBinColour();
-    customBins.push({
-        name: name,
-        bg: colour.bg,
-        text: colour.text,
-        shadow: colour.shadow
-    });
-
-    saveSoon();
+    if (!findBinData(name)) {
+        ensureCrate(name, nextBinColour(), 'custom');
+        saveLibrarySoon();
+    }
     renderBins();
     input.value = "";
 }
@@ -1089,7 +1266,7 @@ function toggleMoreInfo() {
 function renderTrackDetails() {
     const details = document.getElementById('track-details');
     const btn = document.getElementById('more-info-btn');
-    const track = currentQueue[currentIndex];
+    const track = currentTrack();
     if (!track) return;
 
     const rows = [
@@ -1134,7 +1311,20 @@ document.getElementById('new-bin-name').addEventListener('keydown', (event) => {
     if (event.key === 'Enter') addBin();
 });
 
+// If another tab changes the library (say IDEngine adds wanted tracks),
+// redraw with the new version and queue up anything new in the inbox
+document.addEventListener('librarychanged', () => {
+    if (queue.length === 0) return;   // still on the landing screen
+    addNewInboxTracksToQueue();
+    renderBins();
+    showCrateView();
+    if (!isFinished && currentTrack()) showTrack();
+});
+
+// ── Start-up ──
+originalXML = readSavedXML();
+document.getElementById('mode-toggle').classList.toggle('active', multiMode);
+setUpDropZone();
 renderPresetPills();
 renderBins();
 showCrateView();
-showTrack();

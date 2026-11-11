@@ -1041,3 +1041,61 @@ body.ide-page.has-image .ide-hero {
 @media (prefers-reduced-motion: reduce) {
     .resume-card { animation: none; }
 }
+
+/* ── One import button (stage 3) ── */
+
+.landing-import-hint {
+    margin-top: -1.5rem;   /* sits close under the button, inside .landing-body's gap */
+    font-size: 0.8rem;
+    color: #B5B1A6;
+}
+
+.landing-import-hint .text-btn input { display: none; }
+
+/* Phones can't drag files in, so don't mention it there */
+@media (hover: none) {
+    .drop-hint { display: none; }
+}
+
+#landing.has-session .landing-import-hint { display: none; }
+
+.upload-btn-quiet { color: #8C887E; }
+
+/* Shown on whatever track is "wanted" (not owned yet) */
+.wanted-badge {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: #9A5B00;
+    background: #FFF1D6;
+}
+
+.wanted-badge[hidden] { display: none; }
+
+/* Full-page "drop to import" while files are dragged over */
+.drop-overlay {
+    position: fixed;
+    inset: 12px;
+    z-index: 400;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px dashed #C0BCB4;
+    border-radius: 24px;
+    background: rgba(250, 249, 245, 0.92);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+}
+
+.drop-overlay p {
+    font-size: 1.5rem;
+    font-weight: 500;
+    color: #2B2A26;
+}
+
+body.dragging-files .drop-overlay { opacity: 1; }

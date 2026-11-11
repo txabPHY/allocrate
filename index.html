@@ -16,7 +16,7 @@
     <meta property="og:image" content="https://allocrate.app/allocratelogo1.png">
     <meta property="og:image:alt" content="Allocrate logo">
     <meta name="twitter:card" content="summary">
-    <link rel="stylesheet" href="style.css?v=6">
+    <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
     <div id="landing">
@@ -27,25 +27,28 @@
             </nav>
         </div>
         <div class="landing-body">
-            <!-- Shown instead of the import buttons when a saved session exists (see session.js) -->
+            <!-- Shown instead of the import button when the library has tracks (see session.js) -->
             <div class="resume-card">
                 <p class="resume-title">welcome back.</p>
                 <p id="resume-summary" class="resume-summary"></p>
                 <div class="resume-progress"><div id="resume-progress-fill" class="resume-progress-fill"></div></div>
-                <button class="landing-import-btn resume-continue" onclick="continueSession()">continue where you left off</button>
-                <button class="resume-fresh" onclick="startFresh()">start fresh</button>
+                <button id="resume-continue" class="landing-import-btn resume-continue" onclick="continueSession()">continue</button>
+                <button class="resume-fresh" onclick="showImportInstead()">import more</button>
             </div>
 
+            <!-- One import button: rekordbox .xml or audio files, any mix (see importItems in app.js).
+                 Browsers can't offer files and folders in one picker, so folders get their own link. -->
             <div class="landing-import-row">
                 <label class="landing-import-btn">
-                    import collection
-                    <input type="file" accept=".xml" hidden onchange="handleUpload(event)">
-                </label>
-                <label class="landing-import-btn">
-                    import files
-                    <input type="file" webkitdirectory multiple accept="audio/*" hidden onchange="handleFolderUpload(event)">
+                    import
+                    <input type="file" multiple accept=".xml,audio/*,.mp3,.wav,.aiff,.aif,.flac,.m4a,.aac" hidden onchange="handleFilePick(event)">
                 </label>
             </div>
+            <p class="landing-import-hint">
+                a rekordbox .xml or audio files ·
+                <label class="text-btn">choose a folder<input type="file" webkitdirectory multiple hidden onchange="handleFilePick(event)"></label>
+                <span class="drop-hint">· or drop anything here</span>
+            </p>
             <div class="landing-steps">
                 <span class="step-label">import</span>
                 <span class="landing-arrow">→</span>
@@ -65,13 +68,13 @@
         <p class="tagline">sort your tunes. upload your collection, and pop back into rekordbox when you're done.</p>
     </div>
     <div class="header-actions">
-        <label class="upload-btn">
-            import collection
-            <input type="file" id="xml-upload" accept=".xml" hidden onchange="handleUpload(event)">
+        <label class="upload-btn" title="a rekordbox .xml or audio files (you can also drop them on the page)">
+            import
+            <input type="file" multiple accept=".xml,audio/*,.mp3,.wav,.aiff,.aif,.flac,.m4a,.aac" hidden onchange="handleFilePick(event)">
         </label>
-        <label class="upload-btn">
-            import files
-            <input type="file" id="folder-upload" webkitdirectory multiple accept="audio/*" hidden onchange="handleFolderUpload(event)">
+        <label class="upload-btn upload-btn-quiet" title="import a whole folder of audio files">
+            folder
+            <input type="file" webkitdirectory multiple hidden onchange="handleFilePick(event)">
         </label>
         <button id="export-btn" class="upload-btn" onclick="exportXML()" disabled>export xml</button>
         <button id="export-crates-btn" class="upload-btn" onclick="exportCrates()" disabled>export crates</button>
@@ -95,6 +98,7 @@
                         <div>
                             <p id="track-name"></p>
                             <p id="track-artist"></p>
+                            <span id="track-wanted" class="wanted-badge" hidden>wanted</span>
                         </div>
                         <button id="preview-btn" onclick="togglePreview()" disabled>▶</button>
                     </div>
@@ -141,7 +145,7 @@
                     · <button class="text-btn" onclick="askToClear()">clear</button>
                 </span>
                 <span class="save-status-confirm">
-                    clear the saved session and start over?
+                    clear your whole library and start over?
                     <button class="text-btn danger" onclick="confirmClear()">yes, clear</button>
                     · <button class="text-btn" onclick="cancelClear()">cancel</button>
                 </span>
@@ -157,7 +161,7 @@
     <div id="help-wrap">
         <div id="help-popup">
             <p class="help-popup-title">what is allocrate?</p>
-            <p class="help-popup-text">Allocrate helps you sort your DJ library into custom crates. Import your rekordbox collection, tag each track into a crate, then export it straight back into rekordbox.</p>
+            <p class="help-popup-text">Allocrate keeps every track you care about in one library, owned or wanted. Import a rekordbox collection or audio files, tap each track into a crate, then export straight back into rekordbox. It all stays in your browser.</p>
             <p class="help-popup-keys">on a keyboard: <kbd>1</kbd>–<kbd>9</kbd> then <kbd>0</kbd>, <kbd>a</kbd>–<kbd>z</kbd> sort into the labelled bin · <kbd>space</kbd> skip · <kbd>⌫</kbd> undo · <kbd>enter</kbd> confirm in multi-crate</p>
             <a class="feedback-link help-popup-feedback" href="#">found a bug / got a suggestion?</a>
         </div>
@@ -165,9 +169,13 @@
     </div>
     <p id="import-status" class="import-status" hidden></p>
 
+    <!-- Shown while files are dragged over the page -->
+    <div class="drop-overlay" aria-hidden="true"><p>drop to import</p></div>
+
     <script src="https://cdn.jsdelivr.net/npm/jsmediatags@3.9.7/dist/jsmediatags.min.js"></script>
-    <script src="shared.js?v=5"></script>
-    <script src="app.js?v=6"></script>
-    <script src="session.js?v=6"></script>
+    <script src="shared.js?v=7"></script>
+    <script src="library.js?v=7"></script>
+    <script src="app.js?v=7"></script>
+    <script src="session.js?v=7"></script>
 </body>
 </html>

@@ -14,11 +14,12 @@ The core loop: tracks load one by one, user taps a coloured bin button to assign
 
 ## Stack
 Two tools, shared `style.css`. The page titles are the nav: "allocrate" and "IDEngine" sit side by side at heading size, with the current one dark and the other muted. Deployed at https://allocrate.app/ from the GitHub repo via `CNAME`.
-- `index.html` / `app.js` — the sorter (all sorter logic lives in `app.js`)
+- `library.js` — the shared library: data model, `makeMatchKey`, dedupe (`addTrack`), crates, search links, and saving to localStorage. Loaded by every page before its own script
+- `index.html` / `app.js` — the sorter: importing, tap-to-sort, exporting
 - `idengine.html` / `idengine.js` — OCR a tracklist photo into search links
 - `style.css` — warm white background (#FAF9F5), coloured gradient bin buttons with Duolingo-style press effect, responsive two-column grid (stacks below 800px)
 - `shared.js` — code every page loads: help popup tap-toggle and the feedback mailto (`FEEDBACK_EMAIL` lives at the top)
-- `session.js` — saves/restores the sorting session in localStorage; loaded after `app.js` and shares its globals. `app.js` calls `saveSoon()` after every change
+- `session.js` — the sorter's "welcome back." landing card and the "saved in this browser · clear" line; loaded after `app.js` and uses its functions
 - `sample.xml` — a tiny rekordbox export for testing imports
 
 No backend, no npm. The only external scripts are CDN libraries (jsmediatags, Tesseract.js). Keep it that way unless there's a strong reason not to.
@@ -27,23 +28,27 @@ No backend, no npm. The only external scripts are CDN libraries (jsmediatags, Te
 - Landing screen — shown on load, fades out when a file is imported; has logo, "import → sort → export" label row, and a prominent import button
 - Help button — fixed `?` bottom-right on both pages; hover reveals a card explaining the app (invisible bridge element so moving cursor → popup never flickers). Tap also toggles it (`.open` class, for touch screens); tap outside or Escape closes. The card ends with a quiet "found a bug / got a suggestion?" mailto link, and on the sorter lists the keyboard shortcuts (hidden on touch screens)
 - Share previews — `description`, `og:*` and `twitter:card` meta tags on both pages; `og:image` is the logo as an absolute https URL
-- Rekordbox XML import (parses TRACK nodes from COLLECTION, preserves original XML for export)
-- File/folder import — reads ID3 tags locally via jsmediatags (CDN), no audio is uploaded; falls back to "Artist - Title" filename parsing when tags are missing; skips non-audio and dotfiles
-- Saved session — tracks, queue position, skipped tracks, custom bins, active presets and multi-crate mode are saved to localStorage (`allocrate.session`, debounced 300ms, flushed on `pagehide`). The imported XML is saved separately once per import (`allocrate.originalXML`); if it's too big for storage it's skipped and export falls back to a fresh document with `encodeLocation`'d paths. Every storage call is in try/catch. On load, a saved session swaps the landing's import buttons for a "welcome back." card (sorted count, crate count, time since save, progress bar) with "continue where you left off" and "start fresh" (hides the card only; the save is replaced by the next import). Under the sorter: "saved in this browser · clear" with an inline confirm; clearing wipes storage and reloads. Shows a red warning if a save fails
-- Track sorting — one tap assigns a bin and moves to next track
+- One import button — takes a rekordbox `.xml`, audio files, or any mix (`importItems`). Browsers can't pick files and folders in one dialog, so "choose a folder" (landing) / "folder" (header) is a second, quieter picker. Dropping files or folders anywhere on the page imports them too (full-page "drop to import" overlay; folders walked with the entries API). Imports **add to** the library, never replace it; the status message says how many were new and how many were already there
+- Rekordbox XML import (parses TRACK nodes from COLLECTION; the newest imported XML is kept for export)
+- Audio file import — reads ID3 tags locally via jsmediatags (CDN), no audio is uploaded; falls back to "Artist - Title" filename parsing when tags are missing; skips non-audio and dotfiles
+- Library — every track is stored once, keyed by `matchKey` (lowercase, accents and punctuation stripped, "Original Mix" dropped, "feat. X" moved from title to artists, artists sorted). A repeat import merges into the existing track and fills in missing fields; a **wanted** track that turns up in an import becomes **owned** and keeps its crates
+- Saved library — the whole library (tracks, crates, crate links, sorter position, settings) is saved to localStorage (`allocrate.library`, debounced 300ms, flushed on `pagehide`). The imported XML is saved separately once per import (`allocrate.originalXML`); if it's too big it's skipped and export falls back to a fresh document. Every storage call is in try/catch. Another tab changing the library fires a `storage` event; the page reloads it and redraws (`librarychanged`), so tabs don't overwrite each other's additions
+- Landing "welcome back." card when the library has tracks: "117 of 300 sorted · 6 crates · saved 2 hours ago", progress bar, a main button ("sort 41 tracks in your inbox", or "see your crates" when the inbox is empty) and "import more". Under the sorter: "saved in this browser · clear" with an inline confirm; clearing wipes the library and reloads. Red warning if a save fails
+- Inbox sorting — the sorter's queue is the inbox (tracks in no crate). Resuming keeps the old queue and position, drops deleted tracks, and adds new inbox tracks to the end. A fresh import rebuilds the queue from the inbox
+- Track sorting — one tap puts the track in that bin's crate (created on first use) and moves to the next track. Wanted tracks show a small "wanted" badge on the card
 - Keyboard shortcuts — bins get keys in order 1–9, 0, a–z (`SHORTCUT_KEYS`). Keys are not shown on the buttons (owner's choice); they're listed in the help popup. Space = skip, Backspace = undo (also on the finished screen), Enter = confirm in multi-crate mode. Ignored while typing in a field or holding Cmd/Ctrl/Alt. A key press flashes the button's pressed-down look. Enter in the new bin box adds the bin
-- Multi-crate mode toggle — bins toggle on/off, next button confirms, `track.bin` becomes an array
+- Multi-crate mode toggle — bins toggle on/off, next button confirms, the track goes into every picked crate
 - Preset bin groups (mood, timing, genre) with toggle pills — multiple can be active at once, deduped union
-- Custom bin creation with golden-angle colour generation
+- Custom bin creation with golden-angle colour generation; a custom bin is a crate with `group: 'custom'`, created straight away so it persists even when empty
 - All 19 preset bins have unique vibrant gradients; custom bins use high-saturation 30° hue-sweep gradients
 - Live crate view on the right, updates as you sort, each crate card has a coloured heading pill
 - Progress bar and track counter
-- Skip, undo, skipped tracks second pass
+- Skip, undo, skipped tracks second pass. Undo also un-skips a skipped track (before, it would come round again in the second pass)
 - "more info" toggle on the track card reveals bpm/key/year, hides fields that are empty, hides itself when a track has none, resets collapsed per track
 - Deezer audio preview — play/pause button on track card, 30s clip via JSONP, stale-request guard
 - Finished state — when all tracks are sorted, sorting UI fades out and "all sorted." appears with a track/crate count and an "undo last" button
-- Export XML — amends the original when one was imported, or synthesises a fresh rekordbox document when tracks came from file import. Idempotent on re-export.
-- Export crates — a zip containing one `.m3u8` per crate plus `create-folders.sh`, which builds an `Allocrate/` folder of subfolders filled with **symlinks** (nothing copied or moved, ~0 bytes). Uses absolute paths for XML imports and script-relative paths for file imports. Zip is written by a built-in stored-mode writer, no dependency.
+- Export XML — amends the original when one was imported (only tracks with a `rekordboxId` can go in), or builds a fresh rekordbox document from every owned track with a file path, numbered 1, 2, 3… Absolute paths are written as `file://localhost/...` URLs. Idempotent on re-export. Wanted tracks are never exported.
+- Export crates — a zip containing one `.m3u8` per crate plus `create-folders.sh`, which builds an `Allocrate/` folder of subfolders filled with **symlinks** (nothing copied or moved, ~0 bytes). Per track: absolute paths (from rekordbox) as they are, relative paths (from file imports) resolved against the script's folder (`hasAbsolutePath`). Zip is written by a built-in stored-mode writer, no dependency.
 
 ## IDEngine
 - Image via `<input accept="image/*">` with **no** `capture` attribute — `capture` forces iOS straight into the camera; without it iOS offers Photo Library / Take Photo / Choose File. Plus paste-from-clipboard on desktop
@@ -56,17 +61,17 @@ No backend, no npm. The only external scripts are CDN libraries (jsmediatags, Te
 - Each result card links to YouTube, SoundCloud, Bandcamp and Spotify searches
 
 ## Key data structures
-- `tracks` — array of track objects: `{ name, artist, bpm, key, year, id, bin }` where `bin` is `null`, a string (quick mode), or an array of strings (multi-crate mode)
-- `presets` — `{ mood, timing, genre }` each an array of `{ name, bg, text, shadow }` bin definitions
-- `customBins` — user-added bins, always appended after preset bins
-- `activePresets` — Set of which preset group keys are currently toggled on
-- `originalXML` — raw string of the imported rekordbox XML; **null** after a file/folder import, which switches export to the fresh-document path
-- `importedFromFiles` — selects absolute vs script-relative paths in the crate export
+- `library` (library.js, saved as `allocrate.library`, `version: 2`):
+  - `tracks` — `{ id, artist, title, matchKey, status, ownedVia, addedVia, addedAt, rekordboxId, location, bpm, key, year }`. `status` is `'owned'`/`'wanted'`; `ownedVia` is `'rekordbox'`/`'file'`/`'manual'` or null; `addedVia` also allows `'tracklist'`. Empty fields are left undefined so they don't take up storage
+  - `crates` — `{ id, name, colour: { bg, text, shadow }, group }`, `group` is a preset key or `'custom'`
+  - `crateTracks` — `{ crateId, trackId }` links. Use `crateIndex()` to get both lookup directions at once
+  - `sorter` — `{ queue, index, skipped }` (track ids), `settings` — `{ activePresets, multiMode, customBinCount }`
+- Inbox — tracks with no `crateTracks` link (`inboxTracks()`)
+- `presets` (app.js) — `{ mood, timing, genre }` each an array of `{ name, bg, text, shadow }` bin definitions. A crate is created the first time something is sorted into a preset bin
+- `originalXML` (app.js) — the newest imported rekordbox XML, or null, which switches export to the fresh-document path
 - `track.location` — absolute path decoded from the XML's `Location` attribute, or (file import) the path relative to the folder that was picked
-- `currentQueue` — either `tracks` or `skippedTracks` depending on which pass we're on
-- `currentIndex` — pointer into `currentQueue`
+- `queue` / `currentIndex` / `skipped` (app.js) — the sorter's track ids; on the second pass `queue` is the old `skipped`
 - `isFinished` — boolean, true when all tracks in the current queue have been processed
-- Saved session (`allocrate.session`) — `{ version, savedAt, tracks, queue, skipped, currentIndex, customBins, customBinCount, activePresets, multiMode, importedFromFiles }`. `queue` and `skipped` are positions in `tracks`, since JSON can't store shared object references
 
 ## Next steps
 Full plan: "Allocrate Plan" doc. Direction: grow Allocrate into one library for every track a DJ cares about, owned or wanted, with sorting and IDEngine as tools on top. Quick and easy is the selling point. Stay vanilla JS; Supabase arrives in phase 4.
@@ -79,10 +84,12 @@ Full plan: "Allocrate Plan" doc. Direction: grow Allocrate into one library for 
 - [ ] README: what it is, a screenshot, link to https://allocrate.app/.
 
 ### Phase 1: library structure and one import button
-- [ ] Restructure data into `tracks`, `crates`, `crateTracks` (see data model below). Each track gets `status` (owned / wanted), `ownedVia` (rekordbox / file / manual), `matchKey`, `addedAt`.
-- [ ] Merge the import buttons into one that detects input: `.xml` → rekordbox, audio files → tags, image → OCR tracklist, text → tracklist. Owned for files/XML, wanted for tracklists.
-- [ ] Dedupe on `matchKey` (lowercase, strip punctuation, drop "Original Mix", move "feat." out of title). A repeat adds a sighting, not a new track.
-- [ ] Inbox = tracks in no crate. The sorter works through the inbox.
+- [x] Restructure data into `tracks`, `crates`, `crateTracks` (see data model below). Each track gets `status` (owned / wanted), `ownedVia` (rekordbox / file / manual), `matchKey`, `addedAt`.
+- [x] Merge the import buttons into one that detects input: `.xml` → rekordbox, audio files → tags (plus folders, and drag and drop). Owned for files/XML.
+- [ ] Same button: image → OCR tracklist, text → tracklist, as wanted tracks.
+- [x] Dedupe on `matchKey` (lowercase, strip punctuation, drop "Original Mix", move "feat." out of title). A repeat merges into the existing track.
+- [ ] Record each repeat as a sighting (needs the `sightings` table).
+- [x] Inbox = tracks in no crate. The sorter works through the inbox.
 - [x] Save library to localStorage so it survives tab close. (Session save done in stage 2; the shape will change with the phase 1 data model, bump `SESSION_VERSION`.)
 
 ### Phase 2: library tab
@@ -126,5 +133,6 @@ Full plan: "Allocrate Plan" doc. Direction: grow Allocrate into one library for 
 - File-import XML exports have no absolute `Location` — browsers never expose absolute paths, so rekordbox may not relink those tracks. Workarounds: use "export crates" (the script builds real folders), or rekordbox's own Relocate. XML imports are unaffected, since their absolute paths come from the source file.
 - `create-folders.sh` is POSIX sh, so macOS/Linux only. No Windows .bat equivalent yet.
 - Browser storage is about 5 MB per site. A big rekordbox XML won't fit, so export then builds a fresh document instead of amending the original. A very large library (tens of thousands of tracks) may not fit at all; the save line turns red when that happens. IndexedDB would lift the limit if it becomes a problem.
-- Two tabs open at once: whichever saved last wins.
+- Mixing sources: when an XML has been imported, export XML amends it, so tracks that only came from file imports (no `rekordboxId`) are left out of that XML. Export crates includes them.
+- Two tracks with the same artist and title (e.g. an mp3 and a wav of one tune) become one library track; only the first file's path is kept.
 - The feedback link points at a placeholder address (`FEEDBACK_EMAIL` in `shared.js`) until a real one is set.
