@@ -7,8 +7,15 @@
 /* author display rules otherwise beat the UA's [hidden] rule */
 [hidden] { display: none !important; }
 
+/* Shared depth for white cards: a hairline plus a soft drop, like paper on a desk */
+:root {
+    --card-shadow: 0 1px 2px rgba(43, 42, 38, 0.04), 0 10px 28px -18px rgba(43, 42, 38, 0.22);
+}
+
 body {
-    font-family: sans-serif;
+    /* the system UI font: SF on Apple, Segoe on Windows, Roboto on Android */
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
     background-color: #FAF9F5;
     color: #2B2A26;
     padding: 2.5rem 3rem;
@@ -96,6 +103,7 @@ body {
 #track-counter {
     font-size: 0.8rem;
     color: #8C887E;
+    font-variant-numeric: tabular-nums;   /* digits all the same width, so it doesn't jiggle */
 }
 
 .progress-bar {
@@ -120,15 +128,17 @@ body {
     border-radius: 16px;
     padding: 1.75rem;
     margin-bottom: 1.5rem;
+    box-shadow: var(--card-shadow);
 }
 
+/* the next track slides up out of the stack, with a tiny overshoot */
 .track-card.animate {
-    animation: cardIn 0.3s ease;
+    animation: cardIn 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.25);
 }
 
 @keyframes cardIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to   { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; transform: translateY(14px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .track-name-row {
@@ -177,6 +187,32 @@ body {
     transform: translateY(2px);
     box-shadow: 0 0 0 #E9E6DD;
 }
+
+#preview-btn { position: relative; }
+
+#preview-btn.playing {
+    color: #fff;
+    border-color: #2B2A26;
+    border-radius: 50%;
+    box-shadow: none;
+}
+
+/* the record sits behind the ⏸ and spins; the icon itself stays still */
+#preview-btn.playing::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle, #FF5BA6 0 17%, #2B2A26 18% 22%, transparent 23%),
+        repeating-radial-gradient(circle, #2B2A26 0 2px, #3a3833 2px 3px);
+    animation: spin 1.8s linear infinite;
+}
+
+#preview-btn.playing { isolation: isolate; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
 
 #preview-btn:disabled {
     opacity: 0.35;
@@ -282,7 +318,11 @@ body {
     transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
 }
 
-.bin-buttons button:hover { filter: brightness(1.06); }
+.bin-buttons button:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 0 var(--sh);
+}
 
 .bin-buttons button:active,
 .bin-buttons button.key-pressed {
@@ -387,9 +427,9 @@ body {
 }
 
 .finished-title {
-    font-size: 1.8rem;
-    font-weight: 500;
-    color: #8C887E;
+    font-size: 2.2rem;
+    font-weight: 600;
+    color: #2B2A26;
     letter-spacing: 0.01em;
     margin-bottom: 6px;
 }
@@ -402,6 +442,14 @@ body {
 .finished-actions {
     margin-top: 1.5rem;
 }
+
+.finished-link {
+    font-size: 0.85rem;
+    color: #8C887E;
+    text-underline-offset: 3px;
+}
+
+.finished-link:hover { color: #2B2A26; }
 
 .crate-panel {
     border-left: 1px solid #EFEDE5;
@@ -419,32 +467,126 @@ body {
     background: #fff;
     border: 1px solid #EFEDE5;
     border-radius: 14px;
-    padding: 1rem 1.25rem;
+    padding: 1rem 1.25rem 0.9rem;
+    box-shadow: var(--card-shadow);
+}
+
+/* a crate that just got a track gives a little bounce, timed for when the sleeve lands */
+.crate-card.grew { animation: crateBump 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) 0.38s; }
+
+@keyframes crateBump {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.035); }
+    100% { transform: scale(1); }
+}
+
+.crate-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 0.7rem;
 }
 
 .crate-card h3 {
-    display: inline-block;
     font-size: 0.8rem;
     font-weight: 500;
     padding: 5px 12px;
     border-radius: 99px;
-    margin-bottom: 0.75rem;
     letter-spacing: 0.02em;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.crate-card p {
-    font-size: 0.85rem;
+.crate-count {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: #2B2A26;
+    font-variant-numeric: tabular-nums;
+}
+
+.crate-card.grew .crate-count { animation: countTick 0.4s ease 0.38s; }
+
+@keyframes countTick {
+    0%   { transform: translateY(0); }
+    35%  { transform: translateY(-5px); color: #FF5BA6; }
+    100% { transform: translateY(0); }
+}
+
+/* The crate: a shallow box with the records standing in it. The front lip
+   is the thicker bottom border; spines line up from the left as it fills. */
+.crate-box {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 42px;
+    padding: 0 6px;
+    margin-bottom: 0.6rem;
+    overflow: hidden;
+    background: linear-gradient(#F6F4EE, #EFECE3);
+    border: 1px solid #E9E6DD;
+    border-bottom: 5px solid #DDD8CC;
+    border-radius: 6px 6px 8px 8px;
+    box-shadow: inset 0 6px 8px -6px rgba(43, 42, 38, 0.18);
+}
+
+.spine {
+    flex: 0 0 5px;
+    border-radius: 2px 2px 0 0;
+    background: var(--crate-bg);
+    box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.35);
+}
+
+/* every other record a shade darker, so they read as separate sleeves */
+.spine:nth-child(even) { filter: brightness(0.85); }
+
+.spine.new { animation: spineDrop 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) 0.4s backwards; }
+
+@keyframes spineDrop {
+    from { transform: translateY(-120%); opacity: 0; }
+    to   { transform: translateY(0); opacity: 1; }
+}
+
+.crate-tracks { list-style: none; }
+
+.crate-tracks li {
+    font-size: 0.82rem;
     color: #8C887E;
-    padding: 5px 0;
+    padding: 4px 0;
     border-bottom: 1px solid #F4F2EA;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.crate-card p:last-child { border-bottom: none; }
+.crate-tracks li:first-child { color: #2B2A26; }   /* the newest one */
+.crate-tracks li:last-child { border-bottom: none; }
 
+.crate-more {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 0.75rem;
+    color: #B5B1A6;
+    text-underline-offset: 3px;
+}
+
+.crate-more:hover { color: #2B2A26; }
+
+/* Before anything is sorted: one empty crate, waiting */
 .crate-empty {
     color: #B5B1A6;
     font-size: 0.9rem;
-    margin-top: 1rem;
+    max-width: 260px;
+}
+
+.crate-box.empty-box {
+    border-style: dashed;
+    border-bottom: 5px solid #E9E6DD;
+    background: transparent;
+    box-shadow: none;
+    margin-bottom: 0.75rem;
 }
 
 
@@ -473,7 +615,7 @@ body {
 /* the titles are the nav — same look as the original heading, never link-purple */
 .nav-tab,
 .nav-tab:visited {
-    font-family: inherit;
+    font-family: sans-serif;   /* the wordmark keeps its original typeface */
     font-size: 1.8rem;
     font-weight: 500;
     letter-spacing: 0.04em;
@@ -1062,7 +1204,8 @@ body.ide-page.has-image .ide-hero {
 
 #landing.has-session .landing-import-hint { display: none; }
 
-.upload-btn-quiet { color: #8C887E; }
+/* (kept as a hook; it used to be grey, which looked disabled) */
+.upload-btn-quiet { color: #2B2A26; }
 
 /* Shown on whatever track is "wanted" (not owned yet) */
 .wanted-badge {
@@ -1245,6 +1388,7 @@ body.dragging-files .drop-overlay { opacity: 1; }
 
 /* One track: text | tags | links | remove, wrapping onto two lines on phones */
 .lib-row {
+    box-shadow: 0 1px 2px rgba(43, 42, 38, 0.03);
     display: grid;
     grid-template-columns: minmax(180px, 1.4fr) minmax(120px, 1fr) auto 28px;
     align-items: center;
@@ -1441,4 +1585,44 @@ body.dragging-files .drop-overlay { opacity: 1; }
     top: 12px;
     right: 14px;
     cursor: default;
+}
+
+
+/* ── Motion (design pass) ── */
+
+/* the track card's stand-in that flies into its crate (motion.js) */
+.flying-sleeve {
+    position: fixed;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    border-radius: 16px;
+    font-size: 1.2rem;
+    font-weight: 600;
+    text-align: center;
+    overflow: hidden;
+    pointer-events: none;
+    box-shadow: 0 18px 40px -16px rgba(43, 42, 38, 0.45);
+    will-change: transform, opacity;
+}
+
+.confetti {
+    position: fixed;
+    z-index: 500;
+    border-radius: 2px;
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+
+/* People who ask their system for less motion get none of the above:
+   every animation and transition finishes instantly */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0s !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }

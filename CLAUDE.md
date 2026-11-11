@@ -21,7 +21,10 @@ Three tabs, shared `style.css`. The page titles are the nav: "allocrate", "IDEng
 - `style.css` — warm white background (#FAF9F5), coloured gradient bin buttons with Duolingo-style press effect, responsive two-column grid (stacks below 800px)
 - `shared.js` — code every page loads: help popup tap-toggle and the feedback mailto (`FEEDBACK_EMAIL` lives at the top)
 - `session.js` — the sorter's "welcome back." landing card and the "saved in this browser · clear" line; loaded after `app.js` and uses its functions
+- `motion.js` — decoration only: the track card flying into its crate (`flyIntoCrates`) and confetti when everything's sorted (`celebrate`). Skipped under `prefers-reduced-motion`
 - `sample.xml` — a tiny rekordbox export for testing imports
+
+Visual basics: system UI font for text (the nav wordmark keeps plain `sans-serif`), white cards with a shared soft shadow (`--card-shadow`), bin buttons lift 1px on hover. No dark mode, because the warm white base is fixed.
 
 No backend, no npm. The only external scripts are CDN libraries (jsmediatags, Tesseract.js). Keep it that way unless there's a strong reason not to.
 
@@ -42,12 +45,13 @@ No backend, no npm. The only external scripts are CDN libraries (jsmediatags, Te
 - Preset bin groups (mood, timing, genre) with toggle pills — multiple can be active at once, deduped union
 - Custom bin creation with golden-angle colour generation; a custom bin is a crate with `group: 'custom'`, created straight away so it persists even when empty
 - All 19 preset bins have unique vibrant gradients; custom bins use high-saturation 30° hue-sweep gradients
-- Live crate view on the right, updates as you sort, each crate card has a coloured heading pill
-- Progress bar and track counter
+- Live crate view on the right: each crate card has a coloured name pill, a big count, a little crate of record spines (one per track, up to 36, in the crate's colour) that fills as you sort, and its 5 newest tracks with "+ N more in the library". The crate that just grew bounces, its count ticks and the new spine drops in, timed for when the flying card lands
+- Progress bar and track counter (tabular figures, so the numbers don't jiggle)
+- Motion — sorting turns the track card into a sleeve in the crate's colour that arcs into its crate (or into the bin button when crates are off-screen, e.g. phones); the next card springs up; confetti in your crate colours on "all sorted." The preview button becomes a spinning record while playing. All of it is off under `prefers-reduced-motion`, which also zeroes every CSS animation and transition
 - Skip, undo, skipped tracks second pass. Undo also un-skips a skipped track (before, it would come round again in the second pass)
 - "more info" toggle on the track card reveals bpm/key/year, hides fields that are empty, hides itself when a track has none, resets collapsed per track
 - Deezer audio preview — play/pause button on track card, 30s clip via JSONP, stale-request guard
-- Finished state — when all tracks are sorted, sorting UI fades out and "all sorted." appears with a track/crate count and an "undo last" button
+- Finished state — when all tracks are sorted, sorting UI fades out and "all sorted." appears with a track/crate count, an "undo last" button and a link to the library's crate view
 - Export XML — amends the original when one was imported (only tracks with a `rekordboxId` can go in), or builds a fresh rekordbox document from every owned track with a file path, numbered 1, 2, 3… Absolute paths are written as `file://localhost/...` URLs. Idempotent on re-export. Wanted tracks are never exported.
 - Export crates — a zip containing one `.m3u8` per crate plus `create-folders.sh`, which builds an `Allocrate/` folder of subfolders filled with **symlinks** (nothing copied or moved, ~0 bytes). Per track: absolute paths (from rekordbox) as they are, relative paths (from file imports) resolved against the script's folder (`hasAbsolutePath`). Zip is written by a built-in stored-mode writer, no dependency.
 

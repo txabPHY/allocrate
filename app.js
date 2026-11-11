@@ -82,7 +82,10 @@ let previewRequestId = 0;
 
 previewAudio.onended = function () {
     const btn = document.getElementById('preview-btn');
-    if (btn) btn.textContent = '▶';
+    if (btn) {
+        btn.textContent = '▶';
+        btn.classList.remove('playing');
+    }
 };
 
 function jsonp(url, callback) {
@@ -131,16 +134,21 @@ function togglePreview() {
         previewAudio.src = previewUrl;
         previewAudio.play();
         btn.textContent = '⏸';
+        btn.classList.add('playing');   // the button becomes a spinning record
     } else {
         previewAudio.pause();
         btn.textContent = '▶';
+        btn.classList.remove('playing');
     }
 }
 
 function stopPreview() {
     previewAudio.pause();
     const btn = document.getElementById('preview-btn');
-    if (btn) btn.textContent = '▶';
+    if (btn) {
+        btn.textContent = '▶';
+        btn.classList.remove('playing');
+    }
 }
 
 
@@ -492,6 +500,7 @@ function saveSorter() {
 }
 
 // Moves on after the current track is dealt with
+// Moves on after the current track is dealt with
 function nextTrack() {
     currentIndex++;
     saveSorter();
@@ -501,6 +510,7 @@ function nextTrack() {
         goToSkipped();
     } else {
         showFinished();
+        celebrate();   // motion.js: only when you actually finish, not on reload
     }
 }
 
@@ -541,16 +551,23 @@ function groupOfBin(name) {
 }
 
 // Puts the current track in the crate for this bin (creating the crate the first time)
+// Puts the current track in the crate for this bin (creating the crate the
+// first time) and returns the crate's id
 function putCurrentTrackInBin(binName) {
     const bin = findBinData(binName);
     const crate = ensureCrate(binName, bin, groupOfBin(binName));
     putTrackInCrate(queue[currentIndex], crate.id);
+    return crate.id;
 }
 
 function selectBin(binName) {
     if (!multiMode) {
-        putCurrentTrackInBin(binName);
+        // measure the card before the next track replaces it, for the fly animation
+        const from = document.querySelector('.track-card').getBoundingClientRect();
+        const title = currentTrack().title;
+        const crateId = putCurrentTrackInBin(binName);
         showCrateView();
+        flyIntoCrates([crateId], from, title);   // motion.js
         nextTrack();
         return;
     }
@@ -568,10 +585,13 @@ function selectBin(binName) {
 
 function confirmMultiSelection() {
     if (selectedBins.length === 0) return;
-    for (const binName of selectedBins) putCurrentTrackInBin(binName);
+    const from = document.querySelector('.track-card').getBoundingClientRect();
+    const title = currentTrack().title;
+    const crateIds = selectedBins.map(putCurrentTrackInBin);
     selectedBins = [];
     document.getElementById('next-btn').hidden = true;
     showCrateView();
+    flyIntoCrates(crateIds, from, title);
     nextTrack();
 }
 
@@ -611,6 +631,12 @@ function goBack() {
     showTrack();
 }
 
+// Crate cards on the right: each one is a little crate of record spines that
+// fills up as you sort, plus the last few tracks that went in.
+const SPINES_PER_CRATE = 36;     // a "full" crate; more tracks than this just stay full
+const TRACKS_SHOWN_PER_CRATE = 5;
+let lastCrateCounts = null;      // crate id -> count, to spot which crate just grew
+
 function showCrateView() {
     const crateView = document.getElementById("crate-view");
     crateView.innerHTML = "";
@@ -620,30 +646,74 @@ function showCrateView() {
 
     const { tracksOfCrate } = crateIndex();
     const fullCrates = library.crates.filter(crate => tracksOfCrate.has(crate.id));
+    const previousCounts = lastCrateCounts;
+    lastCrateCounts = new Map(fullCrates.map(crate => [crate.id, tracksOfCrate.get(crate.id).length]));
 
     if (fullCrates.length === 0) {
-        const empty = document.createElement("p");
+        const empty = document.createElement("div");
         empty.className = "crate-empty";
-        empty.textContent = "Tracks you sort will show up here.";
+        empty.innerHTML = '<div class="crate-box empty-box" aria-hidden="true"></div>' +
+            '<p>your crates fill up here as you sort.</p>';
         crateView.appendChild(empty);
         return;
     }
 
     for (const crate of fullCrates) {
-        const crateTracks = tracksOfCrate.get(crate.id).map(findTrack).filter(Boolean);
-        const card = document.createElement("div");
-        card.className = "crate-card";
+        const trackIds = tracksOfCrate.get(crate.id);
+        const count = trackIds.length;
+        // only bump crates that grew since the last draw (not on first load)
+        const grew = previousCounts !== null && count > (previousCounts.get(crate.id) || 0);
 
+        const card = document.createElement("div");
+        card.className = "crate-card" + (grew ? " grew" : "");
+        card.dataset.crateId = crate.id;
+        card.style.setProperty("--crate-bg", crate.colour.bg);
+
+        // heading: coloured name pill + count
+        const head = document.createElement("div");
+        head.className = "crate-head";
         const heading = document.createElement("h3");
-        heading.textContent = `${crate.name} (${crateTracks.length})`;
+        heading.textContent = crate.name;
         heading.style.background = crate.colour.bg;
         heading.style.color = crate.colour.text;
-        card.appendChild(heading);
+        const countEl = document.createElement("span");
+        countEl.className = "crate-count";
+        countEl.textContent = count;
+        head.append(heading, countEl);
+        card.appendChild(head);
 
-        for (const track of crateTracks) {
-            const song = document.createElement("p");
-            song.textContent = `${track.title} - ${track.artist}`;
-            card.appendChild(song);
+        // the crate itself: one spine per track, up to SPINES_PER_CRATE
+        const box = document.createElement("div");
+        box.className = "crate-box";
+        box.setAttribute("aria-hidden", "true");
+        const spines = Math.min(count, SPINES_PER_CRATE);
+        for (let i = 0; i < spines; i++) {
+            const spine = document.createElement("span");
+            spine.className = "spine" + (grew && i === spines - 1 ? " new" : "");
+            // records aren't all the same height: vary it a little, the same way every time
+            spine.style.height = (68 + (i * 37) % 30) + "%";
+            box.appendChild(spine);
+        }
+        card.appendChild(box);
+
+        // the most recent few tracks, newest first
+        const list = document.createElement("ol");
+        list.className = "crate-tracks";
+        for (const trackId of trackIds.slice(-TRACKS_SHOWN_PER_CRATE).reverse()) {
+            const track = findTrack(trackId);
+            if (!track) continue;
+            const item = document.createElement("li");
+            item.textContent = `${track.title} - ${track.artist}`;
+            list.appendChild(item);
+        }
+        card.appendChild(list);
+
+        if (count > TRACKS_SHOWN_PER_CRATE) {
+            const more = document.createElement("a");
+            more.className = "crate-more";
+            more.href = "library.html#crates";
+            more.textContent = `+ ${count - TRACKS_SHOWN_PER_CRATE} more in the library`;
+            card.appendChild(more);
         }
 
         crateView.appendChild(card);
@@ -1158,6 +1228,7 @@ function renderBins() {
         const bin = bins[i];
         const button = document.createElement("button");
         button.textContent = bin.name;
+        button.dataset.bin = bin.name;   // lets the fly animation find it
 
         // Tell screen readers which key picks this bin (not shown on screen)
         const key = SHORTCUT_KEYS[i];
