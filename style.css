@@ -899,6 +899,9 @@ body.ide-page.has-image .ide-hero {
 /* responsive overrides last, so they beat the base rules above */
 @media (max-width: 800px) {
     body { padding: 1.5rem; }
+    /* three tabs have to fit across a phone */
+    .site-nav { gap: 0.4rem 1.1rem; }
+    .nav-tab, .nav-tab:visited { font-size: 1.4rem; }
     .layout { grid-template-columns: 1fr; gap: 2rem; }
 
     .ide-layout { grid-template-columns: 1fr; gap: 2rem; }
@@ -1099,3 +1102,343 @@ body.ide-page.has-image .ide-hero {
 }
 
 body.dragging-files .drop-overlay { opacity: 1; }
+
+/* ── Library tab (stage 4) ── */
+
+.lib-main { max-width: 1100px; }
+
+/* With nothing in the library, only the empty message and "add" form show */
+.lib-main.is-empty .lib-toolbar,
+.lib-main.is-empty .lib-stats { display: none; }
+
+.lib-empty {
+    max-width: 520px;
+    margin: 3rem 0 2.5rem;
+}
+
+.lib-empty-title {
+    font-size: 1.5rem;
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+}
+
+.lib-empty-text {
+    color: #8C887E;
+    font-size: 0.95rem;
+}
+
+.lib-empty-text a { color: #2B2A26; text-underline-offset: 3px; }
+
+.lib-stats {
+    font-size: 0.8rem;
+    color: #8C887E;
+    margin-bottom: 1rem;
+}
+
+.lib-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    margin-bottom: 1rem;
+}
+
+.lib-search,
+.lib-add input {
+    padding: 10px 14px;
+    border: 1px solid #E9E6DD;
+    border-radius: 10px;
+    background: #fff;
+    color: #2B2A26;
+    font: inherit;
+    font-size: 0.9rem;
+}
+
+.lib-search { flex: 0 1 320px; min-width: 200px; }
+.lib-search::placeholder,
+.lib-add input::placeholder { color: #B5B1A6; }
+
+.lib-views {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.pill-count {
+    margin-left: 6px;
+    opacity: 0.55;
+    font-variant-numeric: tabular-nums;
+}
+
+.lib-add {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 0.4rem;
+}
+
+.lib-add input { flex: 0 1 320px; min-width: 200px; }
+
+.lib-add-status { display: flex; gap: 4px; }
+
+.lib-add-btn {
+    background: #2B2A26;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #000;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.lib-add-btn:hover { background: #44423c; }
+.lib-add-btn:active { transform: translateY(3px); box-shadow: 0 0 0 #000; }
+
+.lib-add-msg {
+    min-height: 1.4em;
+    font-size: 0.8rem;
+    color: #8C887E;
+    margin-bottom: 1rem;
+}
+
+.lib-add-msg.error { color: #C2410C; }
+
+.lib-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.lib-none {
+    color: #B5B1A6;
+    font-size: 0.9rem;
+    padding: 1.5rem 0;
+}
+
+.lib-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 1.25rem 0 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #8C887E;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.lib-group:first-child { margin-top: 0.25rem; }
+
+.lib-group-label.crate-pill {
+    text-transform: none;
+    letter-spacing: 0.02em;
+    font-size: 0.8rem;
+    padding: 4px 12px;
+    border-radius: 99px;
+}
+
+.lib-group-count { color: #B5B1A6; font-variant-numeric: tabular-nums; }
+
+/* One track: text | tags | links | remove, wrapping onto two lines on phones */
+.lib-row {
+    display: grid;
+    grid-template-columns: minmax(180px, 1.4fr) minmax(120px, 1fr) auto 28px;
+    align-items: center;
+    gap: 6px 16px;
+    background: #fff;
+    border: 1px solid #EFEDE5;
+    border-radius: 12px;
+    padding: 10px 12px 10px 16px;
+}
+
+.lib-row.flash { animation: rowFlash 1.6s ease; }
+
+@keyframes rowFlash {
+    0%, 30% { background: #FFF6DB; border-color: #FFD98A; }
+    100%    { background: #fff; border-color: #EFEDE5; }
+}
+
+.lib-row-text { min-width: 0; }
+
+.lib-title,
+.lib-artist {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lib-title { font-size: 0.92rem; font-weight: 500; }
+.lib-artist { font-size: 0.82rem; color: #8C887E; }
+
+.lib-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+}
+
+.status-badge {
+    border: none;
+    border-radius: 99px;
+    padding: 2px 9px;
+    font: inherit;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: filter 0.12s ease;
+}
+
+.status-badge:hover { filter: brightness(0.95); }
+.status-badge.owned  { background: #E3F5EA; color: #1F7A45; }
+.status-badge.wanted { background: #FFF1D6; color: #9A5B00; }
+
+/* A crate as a tiny coloured dot + name */
+.crate-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    color: #8C887E;
+    padding: 1px 8px 1px 6px;
+    border: 1px solid #EFEDE5;
+    border-radius: 99px;
+}
+
+.crate-chip::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--chip);
+}
+
+.lib-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    justify-content: flex-end;
+}
+
+.lib-links a {
+    font-size: 0.72rem;
+    color: #B5B1A6;
+    text-decoration: none;
+}
+
+.lib-links a:hover { color: #2B2A26; text-decoration: underline; text-underline-offset: 3px; }
+
+.lib-remove {
+    display: flex;
+    justify-content: flex-end;
+    font-size: 0.75rem;
+    color: #8C887E;
+    white-space: nowrap;
+}
+
+.lib-remove-btn {
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: #C0BCB4;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.lib-remove-btn:hover { background: #F4F2EA; color: #2B2A26; }
+
+/* "remove? yes · no" takes the place of the links while it's showing */
+.lib-remove-confirm { display: none; }
+.lib-row.confirming .lib-links,
+.lib-row.confirming .lib-remove-btn { display: none; }
+.lib-row.confirming .lib-remove-confirm { display: inline; }
+.lib-row.confirming .lib-remove { grid-column: 3 / 5; }
+
+.lib-more {
+    display: block;
+    margin: 1.25rem auto 0;
+    background: #fff;
+    color: #8C887E;
+    border: 1px solid #E9E6DD;
+    border-radius: 10px;
+    padding: 10px 20px;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #E9E6DD;
+}
+
+.lib-more:hover { color: #2B2A26; }
+.lib-more:active { transform: translateY(3px); box-shadow: 0 0 0 #E9E6DD; }
+
+@media (max-width: 800px) {
+    .lib-row {
+        grid-template-columns: 1fr 28px;
+        padding: 12px 10px 12px 14px;
+    }
+    .lib-row-text { grid-column: 1; grid-row: 1; }
+    .lib-remove   { grid-column: 2; grid-row: 1; align-self: start; }
+    .lib-tags     { grid-column: 1 / 3; }
+    .lib-links    { grid-column: 1 / 3; justify-content: flex-start; }
+    .lib-row.confirming .lib-remove { grid-column: 1 / 3; grid-row: auto; justify-content: flex-start; }
+    .lib-search, .lib-add input { flex: 1 1 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lib-row.flash { animation: none; background: #FFF6DB; }
+}
+
+/* ── IDEngine → library ── */
+
+.ide-send {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    margin-top: 1rem;
+    padding: 12px 14px 12px 18px;
+    background: #fff;
+    border: 1px solid #EFEDE5;
+    border-radius: 14px;
+}
+
+.ide-send-text { font-size: 0.85rem; color: #8C887E; }
+.ide-send-text a { color: #2B2A26; text-underline-offset: 3px; }
+.ide-send.done { background: #F1FAF4; border-color: #CBEBD6; }
+.ide-send.done .ide-send-text { color: #1F7A45; }
+.lib-add-btn:disabled { opacity: 0.35; cursor: default; box-shadow: none; }
+
+.ide-card { position: relative; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.ide-card.selected { border-color: #2B2A26; box-shadow: 0 3px 0 #E9E6DD; }
+
+/* the title shouldn't run under the tick box / badge */
+.ide-card .ide-song { padding-right: 4.5rem; }
+
+.ide-pick {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    color: #8C887E;
+    cursor: pointer;
+}
+
+.ide-pick input { width: 15px; height: 15px; accent-color: #2B2A26; cursor: pointer; }
+
+.ide-in-library {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    cursor: default;
+}

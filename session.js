@@ -16,10 +16,6 @@ function timeAgo(timestamp) {
     return `${days} day${days === 1 ? '' : 's'} ago`;
 }
 
-function plural(count, word) {
-    return `${count} ${word}${count === 1 ? '' : 's'}`;
-}
-
 function showResumeCard() {
     const total = library.tracks.length;
     const inbox = inboxTracks().length;

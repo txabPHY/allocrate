@@ -13,10 +13,11 @@ The core loop: tracks load one by one, user taps a coloured bin button to assign
 - The owner is learning to code: keep code readable, use plain names, and add short comments where something isn't obvious.
 
 ## Stack
-Two tools, shared `style.css`. The page titles are the nav: "allocrate" and "IDEngine" sit side by side at heading size, with the current one dark and the other muted. Deployed at https://allocrate.app/ from the GitHub repo via `CNAME`.
+Three tabs, shared `style.css`. The page titles are the nav: "allocrate", "IDEngine" and "library" sit side by side at heading size (smaller below 800px so all three fit on a phone), with the current one underlined. Deployed at https://allocrate.app/ from the GitHub repo via `CNAME`.
 - `library.js` — the shared library: data model, `makeMatchKey`, dedupe (`addTrack`), crates, search links, and saving to localStorage. Loaded by every page before its own script
 - `index.html` / `app.js` — the sorter: importing, tap-to-sort, exporting
-- `idengine.html` / `idengine.js` — OCR a tracklist photo into search links
+- `idengine.html` / `idengine.js` — OCR a tracklist photo into search links, then send picked tracks to the library as wanted
+- `library.html` / `library-tab.js` — the library tab: every track, views, search, search links, add by hand
 - `style.css` — warm white background (#FAF9F5), coloured gradient bin buttons with Duolingo-style press effect, responsive two-column grid (stacks below 800px)
 - `shared.js` — code every page loads: help popup tap-toggle and the feedback mailto (`FEEDBACK_EMAIL` lives at the top)
 - `session.js` — the sorter's "welcome back." landing card and the "saved in this browser · clear" line; loaded after `app.js` and uses its functions
@@ -59,6 +60,16 @@ No backend, no npm. The only external scripts are CDN libraries (jsmediatags, Te
 - Within each chunk: split on a spaced hyphen or en/em dash (unspaced ASCII hyphens never split, so "Jay-Z" survives); no separator → artist "Unknown" rather than dropped
 - Trailing brackets are stripped from the *search query* only ("Le Tigre (Original Mix)" searches as "Le Tigre"); the card still shows the full title
 - Each result card links to YouTube, SoundCloud, Bandcamp and Spotify searches
+- Send to library — every card is checked against the library by `matchKey`. Known tracks get an "in library" badge; the rest get an "add" tick box (ticked by default when the artist was detected). A bar above the results says "add N tracks to your library as wanted"; after adding it confirms with a link to `library.html#wanted`. Saves immediately (people close the tab right after)
+
+## Library tab
+- Views as pills with counts: all, inbox, recently added (grouped by day: today / yesterday / date), owned, wanted, by crate (coloured crate headings, then "not in a crate yet"). The view is kept in the address (`library.html#wanted`), so it survives a refresh and other pages can link to it
+- Search box filters the current view by artist or title (normalised, so accents and punctuation don't matter), 120ms debounce
+- Each row: title, artist, a status badge (tap to switch owned ↔ wanted), the crates it's in as coloured dots, search links (Spotify, Apple Music, YouTube, Bandcamp, Discogs, Beatport, Google; trailing brackets dropped from the query), and × to remove with an inline "remove? yes · no"
+- Add by hand: "Artist - Title" (spaced hyphen or en/em dash), as wanted or owned. A duplicate says "already in your library, as owned". A new track switches to "recently added" and flashes
+- Lists draw 100 rows at a time with "show more (N left)"
+- Empty library: a short message pointing to allocrate, IDEngine and the add box
+- Redraws when another tab changes the library
 
 ## Key data structures
 - `library` (library.js, saved as `allocrate.library`, `version: 2`):
@@ -93,10 +104,12 @@ Full plan: "Allocrate Plan" doc. Direction: grow Allocrate into one library for 
 - [x] Save library to localStorage so it survives tab close. (Session save done in stage 2; the shape will change with the phase 1 data model, bump `SESSION_VERSION`.)
 
 ### Phase 2: library tab
-- [ ] New tab beside allocrate and IDEngine. Views: all, by crate, recently added, owned / wanted, by source, inbox.
-- [ ] Search links on every track (Spotify, Apple Music, YouTube, Bandcamp, Discogs, Beatport, Google), built from artist + title.
-- [ ] Add a track by hand ("Artist - Title" or a link).
-- [ ] Crates can hold wanted tracks.
+- [x] New tab beside allocrate and IDEngine. Views: all, by crate, recently added, owned / wanted, inbox. Search box on top.
+- [ ] "By source" view (the data is there: `addedVia`).
+- [x] Search links on every track (Spotify, Apple Music, YouTube, Bandcamp, Discogs, Beatport, Google), built from artist + title.
+- [x] Add a track by hand ("Artist - Title").
+- [ ] Add a track from a link.
+- [x] Crates can hold wanted tracks (they sit in the inbox, so the sorter offers them).
 
 ### Phase 3: sorting arena
 - [ ] Mobile: track card on top, crate tiles below, drag the card into a crate. Tap a crate to open it.
@@ -108,10 +121,12 @@ Full plan: "Allocrate Plan" doc. Direction: grow Allocrate into one library for 
 - [ ] Privacy policy and delete-my-data option.
 
 ### Phase 5: matching purchases
-- [ ] Wanted track appears in a new import: same `matchKey` → merge automatically; close match → ask the user to confirm. Merged track keeps its crates and sightings.
+- [x] Wanted track appears in a new import: same `matchKey` → merge automatically (done in stage 3's `mergeInto`).
+- [ ] Close match (not identical `matchKey`) → ask the user to confirm. Merged track keeps its crates and sightings.
 
 ### Phase 6: IDEngine into the library
-- [ ] Parsed tracklists save as `tracklists` + entries; tracks land as wanted. Preview table before adding.
+- [x] IDEngine results can be sent to the library as wanted tracks, with a tick-box preview before adding.
+- [ ] Parsed tracklists save as `tracklists` + entries.
 - [ ] iTunes Search API via JSONP for match, artwork, 30s preview, Apple link (no key).
 
 ### Planned data model (for phase 4, mirror it in localStorage before then)

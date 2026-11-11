@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library — Allocrate</title>
+    <meta name="description" content="Every track you care about in one place, owned or wanted, with one-tap search links. Kept in your browser.">
+
+    <!-- Share previews (iMessage, WhatsApp, Slack, Discord, X...) -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Allocrate">
+    <meta property="og:title" content="Library — Allocrate">
+    <meta property="og:description" content="Every track you care about in one place, owned or wanted, with one-tap search links. Kept in your browser.">
+    <meta property="og:url" content="https://allocrate.app/library.html">
+    <!-- must be a full https:// URL, relative paths don't work for previews -->
+    <meta property="og:image" content="https://allocrate.app/allocratelogo1.png">
+    <meta property="og:image:alt" content="Allocrate logo">
+    <meta name="twitter:card" content="summary">
+    <link rel="stylesheet" href="style.css?v=8">
+</head>
+<body class="lib-page">
+    <header class="page-header">
+        <div>
+            <nav class="site-nav">
+                <a href="index.html" class="nav-tab">allocrate</a>
+                <a href="idengine.html" class="nav-tab">IDEngine</a>
+                <a href="library.html" class="nav-tab active" aria-current="page">library</a>
+            </nav>
+            <p class="tagline">every track you care about, owned or wanted.</p>
+        </div>
+    </header>
+
+    <!-- Shown when the library has no tracks yet -->
+    <div id="lib-empty" class="lib-empty" hidden>
+        <p class="lib-empty-title">your library is empty.</p>
+        <p class="lib-empty-text">
+            import a rekordbox collection or some audio files on <a href="index.html">allocrate</a>,
+            send a tracklist over from <a href="idengine.html">IDEngine</a>,
+            or add a track by hand below.
+        </p>
+    </div>
+
+    <main class="lib-main">
+        <p id="lib-stats" class="lib-stats"></p>
+
+        <div class="lib-toolbar">
+            <input type="search" id="lib-search" class="lib-search" placeholder="search artist or title" autocomplete="off" aria-label="search your library">
+            <div id="lib-views" class="lib-views" role="tablist" aria-label="library views"></div>
+        </div>
+
+        <form id="lib-add" class="lib-add" onsubmit="addByHand(event)">
+            <input type="text" id="lib-add-input" placeholder="add a track: Artist - Title" autocomplete="off" aria-label="add a track by hand, as Artist - Title">
+            <div class="lib-add-status" role="radiogroup" aria-label="add as">
+                <button type="button" class="preset-pill active" data-status="wanted" onclick="chooseAddStatus('wanted')" role="radio" aria-checked="true">wanted</button>
+                <button type="button" class="preset-pill" data-status="owned" onclick="chooseAddStatus('owned')" role="radio" aria-checked="false">owned</button>
+            </div>
+            <button type="submit" class="lib-add-btn">add</button>
+        </form>
+        <p id="lib-add-msg" class="lib-add-msg" aria-live="polite"></p>
+
+        <div id="lib-list" class="lib-list"></div>
+        <button id="lib-more" class="lib-more" onclick="showMore()" hidden>show more</button>
+    </main>
+
+    <div id="help-wrap">
+        <div id="help-popup">
+            <p class="help-popup-title">what is the library?</p>
+            <p class="help-popup-text">Every track Allocrate knows about, in one list: tracks you own (from rekordbox or your files) and tracks you want (from IDEngine, or added by hand). The same track is only ever listed once, even if it turns up in several places. Tap a track's status to switch it between owned and wanted. Everything is kept in this browser.</p>
+            <a class="feedback-link help-popup-feedback" href="#">found a bug / got a suggestion?</a>
+        </div>
+        <button id="help-btn" aria-label="help" aria-controls="help-popup" aria-expanded="false">?</button>
+    </div>
+
+    <script src="shared.js?v=8"></script>
+    <script src="library.js?v=8"></script>
+    <script src="library-tab.js?v=8"></script>
+</body>
+</html>

@@ -235,6 +235,11 @@ function takeTrackOutOfAllCrates(trackId) {
     library.crateTracks = library.crateTracks.filter(link => link.trackId !== trackId);
 }
 
+// "1 track", "2 tracks"
+function plural(count, word) {
+    return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
 // ── Search links ──
 
 const SEARCH_LINKS = [
@@ -248,13 +253,13 @@ const SEARCH_LINKS = [
 ];
 
 // Drops "(Original Mix)"-style brackets so searches find more
-function searchText(artist, title) {
+function searchQueryFor(artist, title) {
     const cleanTitle = String(title).replace(/\s*[\(\[][^\)\]]*[\)\]]\s*$/, '').trim() || title;
     return /^unknown$/i.test(artist) ? cleanTitle : artist + ' ' + cleanTitle;
 }
 
 function searchLinksFor(artist, title) {
-    const query = encodeURIComponent(searchText(artist, title));
+    const query = encodeURIComponent(searchQueryFor(artist, title));
     return SEARCH_LINKS.map(site => ({ name: site.name, url: site.url(query) }));
 }
 

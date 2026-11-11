@@ -227,29 +227,68 @@ function handleImage(file) {
     document.body.classList.add('has-image');
     document.getElementById('ide-workspace').hidden = false;
     showPreview(file);
+    results = [];
+    renderResults();
     document.getElementById('ide-results').innerHTML = '';
     runOCR(file);
 }
 
 /* ---- results ---- */
 
+// The parsed tracks currently on screen, each with:
+//   inLibrary: the library track it matches (or null)
+//   selected:  whether its "add" box is ticked
+let results = [];
+
 function findTracks() {
+    const entries = parseTracklist(document.getElementById('tracklist-text').value);
+    results = entries.map(entry => {
+        const inLibrary = findTrackByMatchKey(makeMatchKey(entry.artist, entry.song));
+        // tick everything we could read properly that isn't already in the library
+        return Object.assign(entry, { inLibrary: inLibrary, selected: entry.resolved && !inLibrary });
+    });
+    renderResults();
+}
+
+function renderResults() {
     const container = document.getElementById('ide-results');
     container.innerHTML = '';
 
-    const entries = parseTracklist(document.getElementById('tracklist-text').value);
-
-    if (entries.length === 0) {
+    if (results.length === 0) {
         const empty = document.createElement('p');
         empty.className = 'crate-empty';
         empty.textContent = 'Nothing to search yet — add some lines above.';
         container.appendChild(empty);
+        updateSendBar();
         return;
     }
 
-    for (const entry of entries) {
+    results.forEach((entry, i) => {
         const card = document.createElement('div');
-        card.className = 'track-card ide-card';
+        card.className = 'track-card ide-card' + (entry.selected ? ' selected' : '');
+
+        // top-right: a tick box to add it, or a badge if it's already in the library
+        if (entry.inLibrary) {
+            const badge = document.createElement('span');
+            badge.className = 'status-badge ide-in-library ' + entry.inLibrary.status;
+            badge.textContent = 'in library';
+            badge.title = 'already in your library, as ' + entry.inLibrary.status;
+            card.appendChild(badge);
+        } else {
+            const pick = document.createElement('label');
+            pick.className = 'ide-pick';
+            const box = document.createElement('input');
+            box.type = 'checkbox';
+            box.checked = entry.selected;
+            box.setAttribute('aria-label', 'add ' + entry.song + ' to library');
+            box.onchange = () => {
+                entry.selected = box.checked;
+                card.classList.toggle('selected', box.checked);
+                updateSendBar();
+            };
+            pick.append(box, document.createTextNode('add'));
+            card.appendChild(pick);
+        }
 
         const song = document.createElement('p');
         song.className = 'ide-song';
@@ -275,7 +314,62 @@ function findTracks() {
         card.appendChild(links);
 
         container.appendChild(card);
+    });
+    updateSendBar();
+}
+
+/* ---- sending results to the library ---- */
+
+function updateSendBar() {
+    const bar = document.getElementById('ide-send');
+    const text = document.getElementById('ide-send-text');
+    const button = document.getElementById('ide-send-btn');
+    bar.hidden = results.length === 0;
+    bar.classList.remove('done');
+    button.hidden = false;
+
+    const chosen = results.filter(entry => entry.selected && !entry.inLibrary).length;
+    const already = results.filter(entry => entry.inLibrary).length;
+
+    if (already === results.length) {
+        text.textContent = 'all of these are already in your library.';
+        button.hidden = true;
+        return;
     }
+    text.textContent = chosen === 0
+        ? 'tick the tracks you want to keep.'
+        : `add ${chosen} track${chosen === 1 ? '' : 's'} to your library as wanted.`;
+    button.disabled = chosen === 0;
+}
+
+function sendToLibrary() {
+    let added = 0;
+    for (const entry of results) {
+        if (!entry.selected || entry.inLibrary) continue;
+        const result = addTrack({
+            artist: entry.resolved ? entry.artist : 'Unknown',
+            title: entry.song,
+            status: 'wanted',
+            addedVia: 'tracklist',
+        });
+        entry.inLibrary = result.track;
+        entry.selected = false;
+        if (result.isNew) added++;
+    }
+    saveLibraryNow();   // straight away: people often close the tab right after
+    renderResults();
+
+    // swap the bar's message for a confirmation with a link to the library
+    const bar = document.getElementById('ide-send');
+    const text = document.getElementById('ide-send-text');
+    bar.hidden = false;
+    bar.classList.add('done');
+    text.textContent = `added ${added} to your library. `;
+    const link = document.createElement('a');
+    link.href = 'library.html#wanted';
+    link.textContent = 'see your wanted tracks →';
+    text.appendChild(link);
+    document.getElementById('ide-send-btn').hidden = true;
 }
 
 /* ---- wiring ---- */
