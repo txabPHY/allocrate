@@ -21,7 +21,7 @@ Three tabs, shared `style.css`. The page titles are the nav: "allocrate", "IDEng
 - `style.css` — warm white background (#FAF9F5), coloured gradient bin buttons with Duolingo-style press effect, responsive two-column grid (stacks below 800px)
 - `shared.js` — code every page loads: help popup tap-toggle and the feedback mailto (`FEEDBACK_EMAIL` lives at the top)
 - `session.js` — the sorter's "welcome back." landing card and the "saved in this browser · clear" line; loaded after `app.js` and uses its functions
-- `motion.js` — decoration only: the track card flying into its crate (`flyIntoCrates`) and confetti when everything's sorted (`celebrate`). Skipped under `prefers-reduced-motion`
+- `motion.js` — decoration only: confetti when everything's sorted (`celebrate`). Skipped under `prefers-reduced-motion`
 - `sample.xml` — a tiny rekordbox export for testing imports
 
 Visual basics: system UI font for text (the nav wordmark keeps plain `sans-serif`), white cards with a shared soft shadow (`--card-shadow`), bin buttons lift 1px on hover. No dark mode, because the warm white base is fixed.
@@ -45,9 +45,9 @@ No backend, no npm. The only external scripts are CDN libraries (jsmediatags, Te
 - Preset bin groups (mood, timing, genre) with toggle pills — multiple can be active at once, deduped union
 - Custom bin creation with golden-angle colour generation; a custom bin is a crate with `group: 'custom'`, created straight away so it persists even when empty
 - All 19 preset bins have unique vibrant gradients; custom bins use high-saturation 30° hue-sweep gradients
-- Live crate view on the right: each crate card has a coloured name pill, a big count, a little crate of record spines (one per track, up to 36, in the crate's colour) that fills as you sort, and its 5 newest tracks with "+ N more in the library". The crate that just grew bounces, its count ticks and the new spine drops in, timed for when the flying card lands
+- Live crate view on the right: each crate card has a coloured name pill, a big count, and its 5 newest tracks with "+ N more in the library". The count of the crate that just grew gives a small hop
 - Progress bar and track counter (tabular figures, so the numbers don't jiggle)
-- Motion — sorting turns the track card into a sleeve in the crate's colour that arcs into its crate (or into the bin button when crates are off-screen, e.g. phones); the next card springs up; confetti in your crate colours on "all sorted." The preview button becomes a spinning record while playing. All of it is off under `prefers-reduced-motion`, which also zeroes every CSS animation and transition
+- Motion — the next track card springs up; confetti in your crate colours on "all sorted." The preview button becomes a spinning record while playing. All of it is off under `prefers-reduced-motion`, which also zeroes every CSS animation and transition
 - Skip, undo, skipped tracks second pass. Undo also un-skips a skipped track (before, it would come round again in the second pass)
 - "more info" toggle on the track card reveals bpm/key/year, hides fields that are empty, hides itself when a track has none, resets collapsed per track
 - Deezer audio preview — play/pause button on track card, 30s clip via JSONP, stale-request guard
@@ -89,7 +89,7 @@ No backend, no npm. The only external scripts are CDN libraries (jsmediatags, Te
 - `isFinished` — boolean, true when all tracks in the current queue have been processed
 
 ## Design choices awaiting review
-The design work from the stage 1–4 build (branch `claude-experiment`) hasn't been reviewed by the owner yet. The full numbered list (38 items) is in the stage 3+4 summary; the bulk of it is the "Design pass" commit (`c5b943f`), which can be reverted on its own. Until the owner has been through it, don't build further on those choices or treat them as settled, and ask before changing them.
+The design work from the stage 1–4 build (branch `claude-experiment`) hasn't been reviewed by the owner yet. The full numbered list (38 items) is in the stage 3+4 summary; the bulk of it is the "Design pass" commit (`c5b943f`). Already decided: the owner **rejected** the card flying into its crate and the record-spine bars in the crate cards as "too much" (removed, along with the crate bounce that was timed to the fly). Keep motion restrained. Until the owner has been through it, don't build further on those choices or treat them as settled, and ask before changing them.
 
 ## Next steps
 Full plan: "Allocrate Plan" doc. Direction: grow Allocrate into one library for every track a DJ cares about, owned or wanted, with sorting and IDEngine as tools on top. Quick and easy is the selling point. Stay vanilla JS; Supabase arrives in phase 4.

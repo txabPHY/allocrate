@@ -562,12 +562,8 @@ function putCurrentTrackInBin(binName) {
 
 function selectBin(binName) {
     if (!multiMode) {
-        // measure the card before the next track replaces it, for the fly animation
-        const from = document.querySelector('.track-card').getBoundingClientRect();
-        const title = currentTrack().title;
-        const crateId = putCurrentTrackInBin(binName);
+        putCurrentTrackInBin(binName);
         showCrateView();
-        flyIntoCrates([crateId], from, title);   // motion.js
         nextTrack();
         return;
     }
@@ -585,13 +581,10 @@ function selectBin(binName) {
 
 function confirmMultiSelection() {
     if (selectedBins.length === 0) return;
-    const from = document.querySelector('.track-card').getBoundingClientRect();
-    const title = currentTrack().title;
-    const crateIds = selectedBins.map(putCurrentTrackInBin);
+    selectedBins.forEach(putCurrentTrackInBin);
     selectedBins = [];
     document.getElementById('next-btn').hidden = true;
     showCrateView();
-    flyIntoCrates(crateIds, from, title);
     nextTrack();
 }
 
@@ -631,9 +624,7 @@ function goBack() {
     showTrack();
 }
 
-// Crate cards on the right: each one is a little crate of record spines that
-// fills up as you sort, plus the last few tracks that went in.
-const SPINES_PER_CRATE = 36;     // a "full" crate; more tracks than this just stay full
+// Crate cards on the right: name, count, and the last few tracks that went in.
 const TRACKS_SHOWN_PER_CRATE = 5;
 let lastCrateCounts = null;      // crate id -> count, to spot which crate just grew
 
@@ -652,8 +643,7 @@ function showCrateView() {
     if (fullCrates.length === 0) {
         const empty = document.createElement("div");
         empty.className = "crate-empty";
-        empty.innerHTML = '<div class="crate-box empty-box" aria-hidden="true"></div>' +
-            '<p>your crates fill up here as you sort.</p>';
+        empty.innerHTML = '<p>your crates fill up here as you sort.</p>';
         crateView.appendChild(empty);
         return;
     }
@@ -661,13 +651,12 @@ function showCrateView() {
     for (const crate of fullCrates) {
         const trackIds = tracksOfCrate.get(crate.id);
         const count = trackIds.length;
-        // only bump crates that grew since the last draw (not on first load)
+        // only tick the count of a crate that grew since the last draw (not on first load)
         const grew = previousCounts !== null && count > (previousCounts.get(crate.id) || 0);
 
         const card = document.createElement("div");
         card.className = "crate-card" + (grew ? " grew" : "");
         card.dataset.crateId = crate.id;
-        card.style.setProperty("--crate-bg", crate.colour.bg);
 
         // heading: coloured name pill + count
         const head = document.createElement("div");
@@ -681,20 +670,6 @@ function showCrateView() {
         countEl.textContent = count;
         head.append(heading, countEl);
         card.appendChild(head);
-
-        // the crate itself: one spine per track, up to SPINES_PER_CRATE
-        const box = document.createElement("div");
-        box.className = "crate-box";
-        box.setAttribute("aria-hidden", "true");
-        const spines = Math.min(count, SPINES_PER_CRATE);
-        for (let i = 0; i < spines; i++) {
-            const spine = document.createElement("span");
-            spine.className = "spine" + (grew && i === spines - 1 ? " new" : "");
-            // records aren't all the same height: vary it a little, the same way every time
-            spine.style.height = (68 + (i * 37) % 30) + "%";
-            box.appendChild(spine);
-        }
-        card.appendChild(box);
 
         // the most recent few tracks, newest first
         const list = document.createElement("ol");
@@ -1228,7 +1203,6 @@ function renderBins() {
         const bin = bins[i];
         const button = document.createElement("button");
         button.textContent = bin.name;
-        button.dataset.bin = bin.name;   // lets the fly animation find it
 
         // Tell screen readers which key picks this bin (not shown on screen)
         const key = SHORTCUT_KEYS[i];

@@ -471,15 +471,6 @@ body {
     box-shadow: var(--card-shadow);
 }
 
-/* a crate that just got a track gives a little bounce, timed for when the sleeve lands */
-.crate-card.grew { animation: crateBump 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) 0.38s; }
-
-@keyframes crateBump {
-    0%   { transform: scale(1); }
-    40%  { transform: scale(1.035); }
-    100% { transform: scale(1); }
-}
-
 .crate-head {
     display: flex;
     align-items: center;
@@ -507,46 +498,13 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
-.crate-card.grew .crate-count { animation: countTick 0.4s ease 0.38s; }
+/* the count of the crate that just got a track gives a small hop */
+.crate-card.grew .crate-count { animation: countTick 0.4s ease; }
 
 @keyframes countTick {
     0%   { transform: translateY(0); }
     35%  { transform: translateY(-5px); color: #FF5BA6; }
     100% { transform: translateY(0); }
-}
-
-/* The crate: a shallow box with the records standing in it. The front lip
-   is the thicker bottom border; spines line up from the left as it fills. */
-.crate-box {
-    display: flex;
-    align-items: flex-end;
-    gap: 2px;
-    height: 42px;
-    padding: 0 6px;
-    margin-bottom: 0.6rem;
-    overflow: hidden;
-    background: linear-gradient(#F6F4EE, #EFECE3);
-    border: 1px solid #E9E6DD;
-    border-bottom: 5px solid #DDD8CC;
-    border-radius: 6px 6px 8px 8px;
-    box-shadow: inset 0 6px 8px -6px rgba(43, 42, 38, 0.18);
-}
-
-.spine {
-    flex: 0 0 5px;
-    border-radius: 2px 2px 0 0;
-    background: var(--crate-bg);
-    box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.35);
-}
-
-/* every other record a shade darker, so they read as separate sleeves */
-.spine:nth-child(even) { filter: brightness(0.85); }
-
-.spine.new { animation: spineDrop 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) 0.4s backwards; }
-
-@keyframes spineDrop {
-    from { transform: translateY(-120%); opacity: 0; }
-    to   { transform: translateY(0); opacity: 1; }
 }
 
 .crate-tracks { list-style: none; }
@@ -574,19 +532,11 @@ body {
 
 .crate-more:hover { color: #2B2A26; }
 
-/* Before anything is sorted: one empty crate, waiting */
+/* Before anything is sorted */
 .crate-empty {
     color: #B5B1A6;
     font-size: 0.9rem;
     max-width: 260px;
-}
-
-.crate-box.empty-box {
-    border-style: dashed;
-    border-bottom: 5px solid #E9E6DD;
-    background: transparent;
-    box-shadow: none;
-    margin-bottom: 0.75rem;
 }
 
 
@@ -1589,24 +1539,6 @@ body.dragging-files .drop-overlay { opacity: 1; }
 
 
 /* ── Motion (design pass) ── */
-
-/* the track card's stand-in that flies into its crate (motion.js) */
-.flying-sleeve {
-    position: fixed;
-    z-index: 500;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1rem;
-    border-radius: 16px;
-    font-size: 1.2rem;
-    font-weight: 600;
-    text-align: center;
-    overflow: hidden;
-    pointer-events: none;
-    box-shadow: 0 18px 40px -16px rgba(43, 42, 38, 0.45);
-    will-change: transform, opacity;
-}
 
 .confetti {
     position: fixed;
