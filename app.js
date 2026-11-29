@@ -108,21 +108,20 @@ function jsonp(url, callback) {
 function loadPreview(track) {
     stopPreview();
     previewUrl = null;
-    document.getElementById('preview-btn').disabled = true;
-    document.getElementById('no-preview-msg').textContent = '';
+    const btn = document.getElementById('preview-btn');
+    btn.disabled = true;   // a greyed-out play button means "no preview"
+    btn.title = '';
 
     const reqId = ++previewRequestId;
     const q = encodeURIComponent(`artist:"${track.artist}" track:"${track.title}"`);
 
     jsonp(`https://api.deezer.com/search?q=${q}&limit=1&output=jsonp`, function (data) {
         if (reqId !== previewRequestId) return;
-        const btn = document.getElementById('preview-btn');
-        const msg = document.getElementById('no-preview-msg');
         if (data && data.data && data.data.length > 0 && data.data[0].preview) {
             previewUrl = data.data[0].preview;
             btn.disabled = false;
         } else {
-            msg.textContent = 'no preview available';
+            btn.title = 'no preview for this track';   // only shows on hover
         }
     });
 }

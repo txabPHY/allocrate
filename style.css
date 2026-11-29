@@ -131,14 +131,14 @@ body {
     box-shadow: var(--card-shadow);
 }
 
-/* the next track slides up out of the stack, with a tiny overshoot */
+/* the next track slides up once and settles, no bounce */
 .track-card.animate {
-    animation: cardIn 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+    animation: cardIn 0.3s ease-out;
 }
 
 @keyframes cardIn {
-    from { opacity: 0; transform: translateY(14px) scale(0.97); }
-    to   { opacity: 1; transform: translateY(0) scale(1); }
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
 }
 
 .track-name-row {
@@ -218,12 +218,6 @@ body {
     opacity: 0.35;
     cursor: default;
     box-shadow: none;
-}
-
-.no-preview-msg {
-    font-size: 0.75rem;
-    color: #B5B1A6;
-    margin-top: 8px;
 }
 
 .controls-row {
