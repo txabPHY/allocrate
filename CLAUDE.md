@@ -70,7 +70,7 @@ No backend, no npm. The only external scripts are CDN libraries (jsmediatags, Te
 - Views as pills with counts: all, inbox, recently added (grouped by day: today / yesterday / date), owned, wanted, by crate (coloured crate headings, then "not in a crate yet"). The view is kept in the address (`library.html#wanted`), so it survives a refresh and other pages can link to it
 - Search box filters the current view by artist or title (normalised, so accents and punctuation don't matter), 120ms debounce
 - Each row: title, artist, a status badge (tap to switch owned ↔ wanted), the crates it's in as coloured dots, search links (Spotify, Apple Music, YouTube, Bandcamp, Discogs, Beatport, Google; trailing brackets dropped from the query), and × to remove with an inline "remove? yes · no"
-- Add by hand: "Artist - Title" (spaced hyphen or en/em dash), as wanted or owned. A duplicate says "already in your library, as owned". A new track switches to "recently added" and flashes
+- Add by hand: one white bar (same width as the search box) holding the text box, a small wanted/owned switch and a flat dark "add" button (same look as the sorter's "add"; IDEngine's "add to library" matches it). "Artist - Title" (spaced hyphen or en/em dash), as wanted or owned. A duplicate says "already in your library, as owned". A new track switches to "recently added" and flashes
 - Lists draw 100 rows at a time with "show more (N left)"
 - Empty library: a short message pointing to allocrate, IDEngine and the add box
 - Redraws when another tab changes the library

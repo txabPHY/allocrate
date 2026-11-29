@@ -327,7 +327,7 @@ document.getElementById('lib-search').addEventListener('input', (event) => {
 
 function chooseAddStatus(status) {
     addStatus = status;
-    for (const pill of document.querySelectorAll('.lib-add-status .preset-pill')) {
+    for (const pill of document.querySelectorAll('.lib-add-status [data-status]')) {
         const on = pill.dataset.status === status;
         pill.classList.toggle('active', on);
         pill.setAttribute('aria-checked', on ? 'true' : 'false');

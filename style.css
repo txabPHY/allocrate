@@ -1232,7 +1232,7 @@ body.dragging-files .drop-overlay { opacity: 1; }
 
 .lib-search,
 .lib-add input {
-    padding: 10px 14px;
+    padding: 10px 14px;   /* .lib-add input is trimmed down further below */
     border: 1px solid #E9E6DD;
     border-radius: 10px;
     background: #fff;
@@ -1241,7 +1241,8 @@ body.dragging-files .drop-overlay { opacity: 1; }
     font-size: 0.9rem;
 }
 
-.lib-search { flex: 0 1 320px; min-width: 200px; }
+/* search and the add bar share a width, so their edges line up */
+.lib-search { flex: 0 1 440px; min-width: 200px; }
 .lib-search::placeholder,
 .lib-add input::placeholder { color: #B5B1A6; }
 
@@ -1257,33 +1258,80 @@ body.dragging-files .drop-overlay { opacity: 1; }
     font-variant-numeric: tabular-nums;
 }
 
+/* The add-a-track bar: looks like one text box, with the wanted/owned
+   switch and the add button tucked inside its right-hand end */
 .lib-add {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    max-width: 440px;
+    padding: 4px 4px 4px 0;
+    background: #fff;
+    border: 1px solid #E9E6DD;
+    border-radius: 10px;
     margin-bottom: 0.4rem;
+    transition: border-color 0.15s ease;
 }
 
-.lib-add input { flex: 0 1 320px; min-width: 200px; }
+.lib-add:focus-within { border-color: #C8C4BA; }
 
-.lib-add-status { display: flex; gap: 4px; }
+/* the text box itself has no border: the bar around it is the border */
+.lib-add input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    padding: 6px 14px;
+    outline: none;
+}
 
+/* wanted | owned, as a small two-way switch */
+.lib-add-status {
+    display: flex;
+    flex-shrink: 0;
+    padding: 2px;
+    background: #F4F2EA;
+    border-radius: 8px;
+}
+
+.lib-add-status button {
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font: inherit;
+    font-size: 0.75rem;
+    color: #8C887E;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.lib-add-status button:hover { color: #2B2A26; }
+
+.lib-add-status button.active {
+    background: #fff;
+    color: #2B2A26;
+    box-shadow: 0 1px 2px rgba(43, 42, 38, 0.12);
+}
+
+/* same look as the sorter's "add" (new bin) button, sized to fit the bar.
+   IDEngine's "add to library" (.lib-add-btn) sits in a white bar too, so it matches */
+.lib-add-submit,
 .lib-add-btn {
+    flex-shrink: 0;
     background: #2B2A26;
     color: #fff;
     border: none;
-    border-radius: 10px;
-    padding: 10px 18px;
+    border-radius: 7px;
+    padding: 7px 16px;
     font: inherit;
-    font-size: 0.9rem;
+    font-size: 0.85rem;
     cursor: pointer;
-    box-shadow: 0 3px 0 #000;
-    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    transition: background 0.12s ease;
 }
 
+.lib-add-submit:hover,
 .lib-add-btn:hover { background: #44423c; }
-.lib-add-btn:active { transform: translateY(3px); box-shadow: 0 0 0 #000; }
 
 .lib-add-msg {
     min-height: 1.4em;
@@ -1476,7 +1524,8 @@ body.dragging-files .drop-overlay { opacity: 1; }
     .lib-tags     { grid-column: 1 / 3; }
     .lib-links    { grid-column: 1 / 3; justify-content: flex-start; }
     .lib-row.confirming .lib-remove { grid-column: 1 / 3; grid-row: auto; justify-content: flex-start; }
-    .lib-search, .lib-add input { flex: 1 1 100%; }
+    .lib-search { flex: 1 1 100%; }
+    .lib-add { max-width: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

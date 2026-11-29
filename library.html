@@ -16,7 +16,7 @@
     <meta property="og:image" content="https://allocrate.app/allocratelogo1.png">
     <meta property="og:image:alt" content="Allocrate logo">
     <meta name="twitter:card" content="summary">
-    <link rel="stylesheet" href="style.css?v=11">
+    <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body class="lib-page">
     <header class="page-header">
@@ -48,13 +48,14 @@
             <div id="lib-views" class="lib-views" role="tablist" aria-label="library views"></div>
         </div>
 
+        <!-- One white bar: text box, a wanted/owned switch, and the add button -->
         <form id="lib-add" class="lib-add" onsubmit="addByHand(event)">
             <input type="text" id="lib-add-input" placeholder="add a track: Artist - Title" autocomplete="off" aria-label="add a track by hand, as Artist - Title">
             <div class="lib-add-status" role="radiogroup" aria-label="add as">
-                <button type="button" class="preset-pill active" data-status="wanted" onclick="chooseAddStatus('wanted')" role="radio" aria-checked="true">wanted</button>
-                <button type="button" class="preset-pill" data-status="owned" onclick="chooseAddStatus('owned')" role="radio" aria-checked="false">owned</button>
+                <button type="button" class="active" data-status="wanted" onclick="chooseAddStatus('wanted')" role="radio" aria-checked="true">wanted</button>
+                <button type="button" data-status="owned" onclick="chooseAddStatus('owned')" role="radio" aria-checked="false">owned</button>
             </div>
-            <button type="submit" class="lib-add-btn">add</button>
+            <button type="submit" class="lib-add-submit">add</button>
         </form>
         <p id="lib-add-msg" class="lib-add-msg" aria-live="polite"></p>
 
@@ -73,6 +74,6 @@
 
     <script src="shared.js?v=9"></script>
     <script src="library.js?v=9"></script>
-    <script src="library-tab.js?v=9"></script>
+    <script src="library-tab.js?v=12"></script>
 </body>
 </html>
